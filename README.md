@@ -57,15 +57,16 @@ Open [http://localhost:4200](http://localhost:4200) in your browser.
 
 ### API configuration
 
-The development API base URL is configured in `src/environments/environment.ts` and defaults to `http://localhost:3000/v1`. The production environment uses the deployed API URL in `src/environments/environment.prod.ts`.
+The default development API URL in `src/environments/environment.ts` is `http://localhost:3000/v1`. To run the frontend against the deployed API, use `npm run start:remote`; this uses `src/environments/environment.remote.ts` (`https://taleem-hub-api.onrender.com/v1`). Production builds use `src/environments/environment.prod.ts`.
 
-Update the appropriate environment file when connecting to another API. Do not commit credentials, private tokens, or other secrets to environment files.
+The backend must allow the frontend's origin through CORS. Environment files are included in browser builds, so do not put credentials, private tokens, or other secrets in them.
 
 ## Available scripts
 
 | Command | Description |
 |---|---|
 | `npm start` | Start the Angular development server |
+| `npm run start:remote` | Start the frontend using the deployed API |
 | `npm run build` | Create a production build |
 | `npm test` | Run the configured unit tests |
 | `npm run watch` | Rebuild on changes using the development configuration |

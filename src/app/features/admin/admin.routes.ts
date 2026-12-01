@@ -4,6 +4,9 @@ import { TeacherListingComponent} from './teacher-listing/teacher-listing';
 import { TeacherCreatePageComponent } from './add-teacher/teacher-create-page';
 import { StudentListingComponent } from './student-listing/student-listing';
 import { StudentCreatePageComponent } from './add-student/student-create-page';
+import { AdminFeesComponent } from './fees/admin-fees';
+import { AdminAttendanceComponent } from './attendance/admin-attendance';
+import { AdminAnnouncementsComponent } from './announcements/admin-announcements';
 
 export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -12,4 +15,7 @@ export const adminRoutes: Routes = [
   {path : 'teachers', component: TeacherListingComponent},
   { path: 'students/add', component: StudentCreatePageComponent },
   { path: 'students', component: StudentListingComponent },
+  { path: 'fees', component: AdminFeesComponent },
+  { path: 'attendance', component: AdminAttendanceComponent },
+  { path: 'announcements', component: AdminAnnouncementsComponent },
 ];
