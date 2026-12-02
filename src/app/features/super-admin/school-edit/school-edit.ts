@@ -6,6 +6,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ToastrService } from 'ngx-toastr';
 import { SchoolPlan, SchoolStatus } from '@app/core/models/school.model';
 import {
+  normalizePakistanMobilePhone,
+  pakistanMobileValidator,
+} from '@app/core/utils/pakistan-phone.util';
+import {
   SchoolDropdownOptions,
   SchoolForEdit,
   SuperAdminService,
@@ -32,7 +36,7 @@ export class SchoolEditComponent implements OnInit {
     school_name: ['', Validators.required],
     city: ['', Validators.required],
     school_address: ['', Validators.required],
-    phone: ['', [Validators.required, Validators.pattern(/^[\d\s()+-]{6,}$/)]],
+    phone: ['', [Validators.required, pakistanMobileValidator]],
     status: this.fb.control<SchoolStatus>('pending', Validators.required),
     plan: this.fb.control<SchoolPlan | ''>('', Validators.required),
     billing_cycle: ['', Validators.required],
@@ -40,7 +44,7 @@ export class SchoolEditComponent implements OnInit {
     student_limit: this.fb.control<number | null>(null, Validators.min(0)),
     owner_name: ['', Validators.required],
     owner_email: ['', [Validators.required, Validators.email]],
-    owner_phone: ['', [Validators.required, Validators.pattern(/^[\d\s()+-]{6,}$/)]],
+    owner_phone: ['', [Validators.required, pakistanMobileValidator]],
   });
 
   school: SchoolForEdit | null = null;
@@ -193,7 +197,7 @@ export class SchoolEditComponent implements OnInit {
       school_name: values.school_name ?? '',
       city: values.city ?? '',
       school_address: values.school_address ?? '',
-      phone: values.phone ?? '',
+      phone: normalizePakistanMobilePhone(values.phone ?? ''),
       status: values.status ?? this.school?.status ?? 'pending',
       plan: values.plan,
       billing_cycle: values.billing_cycle ?? '',
@@ -201,7 +205,7 @@ export class SchoolEditComponent implements OnInit {
       student_limit: values.student_limit,
       owner_name: values.owner_name ?? '',
       owner_email: values.owner_email ?? '',
-      owner_phone: values.owner_phone ?? '',
+      owner_phone: normalizePakistanMobilePhone(values.owner_phone ?? ''),
     };
 
     this.isSaving = true;

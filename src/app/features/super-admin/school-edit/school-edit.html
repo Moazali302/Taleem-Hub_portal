@@ -63,7 +63,7 @@
             <label class="school-edit__field">
               <span>Phone</span>
               <input type="tel" formControlName="phone" [attr.aria-invalid]="isInvalid('phone')" />
-              @if (isInvalid('phone')) { <small>Enter a valid phone number.</small> }
+              @if (isInvalid('phone')) { <small>Use 03XX-XXXXXXX or +923XXXXXXXXX.</small> }
             </label>
             <label class="school-edit__field">
               <span>Created</span>
@@ -138,7 +138,7 @@
           <label class="school-edit__field">
             <span>Phone</span>
             <input type="tel" formControlName="owner_phone" [attr.aria-invalid]="isInvalid('owner_phone')" />
-            @if (isInvalid('owner_phone')) { <small>Enter a valid owner phone number.</small> }
+            @if (isInvalid('owner_phone')) { <small>Use 03XX-XXXXXXX or +923XXXXXXXXX.</small> }
           </label>
         </div>
         <div class="school-edit__actions">
