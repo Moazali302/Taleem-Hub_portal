@@ -119,6 +119,7 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
       flex: 0.75,
       minWidth: 100,
       sortable: false,
+
       cellRenderer: StatusBadgeCellRendererComponent,
       cellRendererParams: { colorMap: ACCOUNT_STATUS_COLORS, showDot: false },
       valueFormatter: (params) => this.accountStatusLabel(params.value),
@@ -133,7 +134,8 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
       cellRenderer: GridIconsComponent,
       cellRendererParams: {
         onView: (event: CustomCellEvent<TeacherListItem>) => this.onViewTeacher(event.rowData),
-        onEdit: (event: CustomCellEvent<TeacherListItem>) => this.onEditTeacher(event.rowData),
+        onEdit: (event: CustomCellEvent<TeacherListItem>) => this.onEditTeacher(event.rowData), 
+onDelete: (event: CustomCellEvent<TeacherListItem>) => this.onDeleteTeacher(event.rowData),
       } as Partial<ICustomCellRenderer<TeacherListItem>>,
     },
   ];
@@ -274,7 +276,18 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
     this.formMode = 'edit';
     this.selectedTeacher = teacher;
     this.isSidenavOpen = true;
-  }
+  } 
+onDeleteTeacher(teacher: TeacherListItem): void {
+  this.teachersService.deleteTeacher(teacher.id).subscribe({
+    next: () => {
+      this.toaster.success('Teacher deleted successfully.');
+      this.loadTeachers();
+    },
+    error: (err) => {
+      this.toaster.error(this.errorMessageFor(err));
+    },
+  });
+}
 
   closeSidenav(): void {
     this.isSidenavOpen = false;

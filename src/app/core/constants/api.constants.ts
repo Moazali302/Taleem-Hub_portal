@@ -25,7 +25,7 @@ export const API = {
   LIST: '/teachers/GetAllTeachers',
   CREATE: '/teachers/CreateTeacher',
   UPDATE: (id: number) => `/teachers/UpdateTeacher${id}`,
-  DELETE: (id: string) => `/teachers/DeleteTeacher${id}`
+  DELETE: (id: number) => `/teachers/DeleteTeacher${id}`
 },
   CLASSES: {
     LIST: '/classes',

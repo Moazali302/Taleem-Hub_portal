@@ -62,6 +62,9 @@ createTeacher(payload: CreateTeacherPayload): Observable<ApiResponse<TeacherList
 
 updateTeacher(id: number, payload: UpdateTeacherPayload): Observable<ApiResponse<TeacherListItem>> {
   return this.api.patch<TeacherListItem>(API.TEACHERS.UPDATE(id), payload);
+} 
+deleteTeacher(id: number): Observable<ApiResponse<unknown>> {
+  return this.api.delete<unknown>(API.TEACHERS.DELETE(id));
 }
 }
 
