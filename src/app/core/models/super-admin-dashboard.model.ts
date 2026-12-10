@@ -28,6 +28,27 @@ export interface SuperAdminDashboardSummary {
     total: number;
     critical: number;
   };
+  totalAnnouncements?: number | { total: number };
+}
+
+export interface SuperAdminDashboardSchool {
+  schoolId: number;
+  schoolName: string;
+  city: string;
+  plan: string;
+  status: string;
+  addedAt: string;
+}
+
+export interface SuperAdminDashboardDemoRequest {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  instituteName: string;
+  comment: string | null;
+  status: string;
+  createdAt: string;
 }
 
 export interface RevenueTrendPoint {
@@ -80,5 +101,7 @@ export interface SuperAdminDashboard {
   feeCollection: SuperAdminDashboardFeeCollection;
   recentActivity: SuperAdminDashboardActivity[];
   expiringSubscriptions: SuperAdminDashboardExpiringSubscription[];
+  recentlyAddedSchools?: SuperAdminDashboardSchool[];
+  demoRequests?: SuperAdminDashboardDemoRequest[];
   definitions: Record<string, string>;
 }

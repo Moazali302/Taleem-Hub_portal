@@ -27,6 +27,8 @@ describe('SuperAdminDashboardService', () => {
 
     const request = http.expectOne((req) => req.url.endsWith('/super-admin/dashboard'));
     expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('recentSchoolsLimit')).toBe('5');
+    expect(request.request.params.get('demoRequestsLimit')).toBe('5');
     expect(request.request.params.get('activityLimit')).toBe('10');
     expect(request.request.params.get('expiringLimit')).toBe('10');
 
@@ -57,11 +59,45 @@ describe('SuperAdminDashboardService', () => {
   });
 
   it('allows supported custom activity and expiry limits', () => {
-    service.getDashboard({ activityLimit: 25, expiringLimit: 50 }).subscribe();
+    service.getDashboard({
+      recentSchoolsLimit: 3,
+      demoRequestsLimit: 4,
+      activityLimit: 25,
+      expiringLimit: 50,
+    }).subscribe();
 
     const request = http.expectOne((req) => req.url.endsWith('/super-admin/dashboard'));
+    expect(request.request.params.get('recentSchoolsLimit')).toBe('3');
+    expect(request.request.params.get('demoRequestsLimit')).toBe('4');
     expect(request.request.params.get('activityLimit')).toBe('25');
     expect(request.request.params.get('expiringLimit')).toBe('50');
     request.flush({ success: true, message: 'Dashboard loaded', data: {} });
+  });
+
+  it('loads package revenue analytics for the requested number of months', () => {
+    let result: unknown;
+    service.getRevenueAnalytics(6).subscribe((response) => (result = response.data));
+
+    const request = http.expectOne((req) => req.url.endsWith('/super-admin/revenue/analytics'));
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('months')).toBe('6');
+
+    const revenue = {
+      summary: { expected: 100, collected: 80, collectionRate: 80, assignmentCount: 2 },
+      trend: [{
+        period: '2026-12',
+        label: 'Dec',
+        available: true,
+        partial: false,
+        expected: 100,
+        collected: 80,
+        collectionRate: 80,
+        assignmentCount: 2,
+      }],
+      currency: 'PKR',
+      trackingStartedAt: '2026-12-01T00:00:00.000Z',
+    };
+    request.flush({ success: true, message: 'Revenue loaded', data: revenue });
+    expect(result).toEqual(revenue);
   });
 });
