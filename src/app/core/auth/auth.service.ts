@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ApiService } from '../services/api.service';
 import { TokenService } from './token.service';
 import { API } from '../constants/api.constants';
-import { User } from '../models/user.model';
+import { User, UserProfile } from '../models/user.model';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { ApiResponse } from '../models/api-response.model';
 import { Role, ROLE_REDIRECTS } from '@core/constants/roles.constants';
@@ -105,6 +105,10 @@ export class AuthService {
 
   getCurrentUser(): User | null {
     return this.tokenService.getUser();
+  }
+
+  getProfile(): Observable<ApiResponse<UserProfile>> {
+    return this.api.get<UserProfile>(API.AUTH.PROFILE);
   }
 
   getToken(): string | null {
