@@ -85,9 +85,10 @@ export class AnnouncementComposeComponent {
     const payload: CreateAnnouncementPayload = {
       title: title.trim(),
       message: message.trim(),
-      audienceType: selectedOption.type ?? (audience === 'all' ? 'ALL' : 'PLAN'),
-      targetPlan: selectedOption.plan ?? this.toApiPlan(audience),
-      target: audience === 'all' ? 'all' : selectedOption.plan ?? audience,
+      audienceType: audience === 'all' ? 'ALL' : 'PLAN',
+      ...(audience === 'all'
+        ? {}
+        : { targetPlan: selectedOption.plan ?? this.toApiPlan(audience) ?? undefined }),
     };
     this.isSubmitting = true;
 
@@ -111,6 +112,8 @@ export class AnnouncementComposeComponent {
 
   private toApiPlan(audience: AnnouncementAudience): string | null {
     switch (audience) {
+      case 'free_trial':
+        return 'free_trial';
       case 'basic':
         return 'basic';
       case 'advanced':

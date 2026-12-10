@@ -66,6 +66,19 @@ export class AdminAnnouncementsComponent {
   readonly listError = signal('');
   readonly isComposerOpen = signal(false);
   readonly isSubmitting = signal(false);
+  readonly visibleAnnouncements = computed(() => {
+    const target = this.selectedTarget();
+    const announcements = this.announcements();
+
+    if (!target) {
+      return announcements;
+    }
+
+    return announcements.filter((announcement) => {
+      const announcementTarget = announcement.target?.toLowerCase();
+      return announcementTarget === target || announcementTarget === 'all';
+    });
+  });
   readonly previewDraft = signal({
     title: '',
     message: '',
@@ -226,11 +239,28 @@ export class AdminAnnouncementsComponent {
   audienceLabel(target: string): string {
     return this.options()?.recipients.find((option) => option.value === target)?.label
       ?? RECIPIENT_TABS.find((tab) => tab.target === target)?.label
-      ?? (target === 'all' ? 'Everyone' : target);
+      ?? (target === 'all' || !target ? 'Everyone' : target);
+  }
+
+  isSuperAdminAnnouncement(announcement: SchoolAnnouncement): boolean {
+    return announcement.source === 'super-admin'
+      || (announcement.source === undefined && (
+        announcement.audienceType?.toUpperCase() === 'ALL'
+        || announcement.audienceType?.toUpperCase() === 'PLAN'
+        || Boolean(announcement.targetPlan)
+      ));
+  }
+
+  announcementAudienceLabel(announcement: SchoolAnnouncement): string {
+    return announcement.audienceLabel
+      ?? this.audienceLabel(announcement.target ?? '');
   }
 
   announcementDate(announcement: SchoolAnnouncement): string {
-    const timestamp = announcement.scheduledAt ?? announcement.publishedAt ?? announcement.createdAt;
+    const isScheduled = announcement.status?.toLowerCase() === 'scheduled';
+    const timestamp = isScheduled
+      ? announcement.scheduledAt ?? announcement.createdAt
+      : announcement.publishedAt ?? announcement.createdAt ?? announcement.scheduledAt;
     if (!timestamp) {
       return 'Date unavailable';
     }
@@ -247,7 +277,27 @@ export class AdminAnnouncementsComponent {
   }
 
   statusLabel(status: string | undefined): string {
-    return status?.toLowerCase() === 'scheduled' ? 'Scheduled' : 'Published';
+    switch (status?.toLowerCase()) {
+      case 'scheduled':
+        return 'Scheduled';
+      case 'published':
+      case 'delivered':
+      case 'sent':
+        return 'Delivered';
+      case 'draft':
+        return 'Not delivered · Draft';
+      case 'pending':
+        return 'Not delivered · Pending';
+      case 'failed':
+        return 'Not delivered · Failed';
+      case 'cancelled':
+      case 'canceled':
+        return 'Not delivered · Cancelled';
+      default:
+        return status
+          ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
+          : 'Status unavailable';
+    }
   }
 
   onSubmit(): void {

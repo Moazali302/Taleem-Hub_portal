@@ -6,6 +6,14 @@ export interface User {
   avatarUrl?: '';
   initials: string;
 }
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  role: string;
+  lastLogin: string | null;
+}
+
 export interface LanguageOption {
   code: string;
   label: string;

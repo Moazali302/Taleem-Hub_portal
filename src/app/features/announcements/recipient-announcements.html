@@ -1,0 +1,56 @@
+<main class="recipient-announcements">
+  <header class="recipient-announcements__header">
+    <div>
+      <h1>Announcements</h1>
+      <p>Updates shared by your school.</p>
+    </div>
+  </header>
+
+  @if (tabs.length > 1) {
+    <nav class="recipient-announcements__tabs" aria-label="Announcement audience">
+      @for (tab of tabs; track tab.target) {
+        <button
+          type="button"
+          [class.is-active]="selectedTarget() === tab.target"
+          [attr.aria-pressed]="selectedTarget() === tab.target"
+          (click)="selectTarget(tab.target)">
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+  }
+
+  <section class="recipient-announcements__list" aria-live="polite">
+    @if (isLoading()) {
+      <div class="recipient-announcements__state" role="status">Loading announcements…</div>
+    } @else if (error()) {
+      <div class="recipient-announcements__state recipient-announcements__state--error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" (click)="loadAnnouncements()">Try again</button>
+      </div>
+    } @else if (announcements().length === 0) {
+      <div class="recipient-announcements__state">No announcements yet.</div>
+    } @else {
+      @for (announcement of announcements(); track announcement.id) {
+        <article class="recipient-announcements__card">
+          <div class="recipient-announcements__meta">
+            <span>{{ statusLabel(announcement.status) }}</span>
+            <time>{{ dateTime(announcement) }}</time>
+          </div>
+          <h2>{{ announcement.title }}</h2>
+          <p>{{ announcement.message }}</p>
+        </article>
+      }
+    }
+  </section>
+
+  @if (!isLoading() && !error() && totalPages() > 1) {
+    <nav class="recipient-announcements__pagination" aria-label="Announcement pages">
+      <button type="button" [disabled]="currentPage() <= 1"
+        (click)="changePage(currentPage() - 1)">Previous</button>
+      <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+      <button type="button" [disabled]="currentPage() >= totalPages()"
+        (click)="changePage(currentPage() + 1)">Next</button>
+    </nav>
+  }
+</main>

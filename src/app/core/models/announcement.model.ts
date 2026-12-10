@@ -1,4 +1,10 @@
-export type AnnouncementAudience = 'all' | 'basic' | 'advanced' | 'premium' | 'custom';
+export type AnnouncementAudience =
+  | 'all'
+  | 'free_trial'
+  | 'basic'
+  | 'advanced'
+  | 'premium'
+  | 'custom';
 export type AnnouncementStatus = string;
 
 /** One row of the super-admin Announcements history (snake_case, like every API response). */
@@ -18,8 +24,7 @@ export interface CreateAnnouncementPayload {
   title: string;
   message: string;
   audienceType: string;
-  targetPlan: string | null;
-  target: string;
+  targetPlan?: string;
 }
 
 export const ANNOUNCEMENT_AUDIENCE_OPTIONS: {
@@ -27,6 +32,7 @@ export const ANNOUNCEMENT_AUDIENCE_OPTIONS: {
   label: string;
 }[] = [
   { value: 'all', label: 'All schools' },
+  { value: 'free_trial', label: 'Free Trial Plan schools' },
   { value: 'basic', label: 'Basic plan schools' },
   { value: 'advanced', label: 'Advanced plan schools' },
   { value: 'premium', label: 'Premium plan schools' },
@@ -54,6 +60,8 @@ export function getAudienceLabel(
   switch (item.audience) {
     case 'all':
       return 'All schools';
+    case 'free_trial':
+      return 'Free Trial';
     case 'custom':
       return `${item.recipients_count} schools`;
     default:

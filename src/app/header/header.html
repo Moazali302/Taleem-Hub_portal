@@ -1,4 +1,9 @@
 <header class="app-header">
+  <div class="app-header__identity">
+    <span>{{ todayLabel }}</span>
+    <strong>{{ displayedName() }}</strong>
+  </div>
+
   @if (showSearch) {
     <div class="app-header__search">
       <img src="/svg/search.svg" alt="" class="app-header__search-icon" aria-hidden="true" />
@@ -51,16 +56,93 @@
 
     <div class="app-header__divider"></div>
 
-    <div class="app-header__user-info">
-      <span class="app-header__user-name">{{ currentUser.name }}</span>
-      <span class="app-header__user-role">{{ currentUser.role }}</span>
-    </div>
+    <div class="app-header__profile">
+      <button
+        type="button"
+        class="app-header__profile-trigger"
+        (click)="toggleProfile()"
+        [attr.aria-expanded]="isProfileOpen()"
+        aria-haspopup="dialog"
+        aria-label="Open profile and account actions"
+      >
+        <span class="app-header__avatar">{{ displayedInitials() }}</span>
+        <span class="app-header__user-info">
+          <span class="app-header__user-name">{{ displayedName() }}</span>
+        </span>
+        <svg
+          class="app-header__chevron"
+          [class.app-header__chevron--open]="isProfileOpen()"
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
 
-    <div class="app-header__avatar">
-      @if (currentUser.avatarUrl) {
-        <img [src]="currentUser.avatarUrl" [alt]="currentUser.name" />
-      } @else {
-        <span>{{ currentUser.initials }}</span>
+      @if (isProfileOpen()) {
+        <section class="app-header__profile-menu" role="dialog" aria-label="Your profile">
+          <div class="app-header__profile-hero">
+            <span class="app-header__profile-avatar">{{ displayedInitials() }}</span>
+            <div class="app-header__profile-heading">
+              <strong>{{ displayedName() }}</strong>
+              <span>{{ displayedEmail() || 'Email unavailable' }}</span>
+              @if (displayedRole()) {
+                <span class="app-header__role-badge">{{ displayedRole() }}</span>
+              }
+            </div>
+          </div>
+
+          <div class="app-header__profile-body">
+            @if (profileState() === 'loading') {
+              <div class="app-header__profile-state" role="status">Loading profile…</div>
+            } @else if (profileState() === 'error') {
+              <div class="app-header__profile-state app-header__profile-state--error" role="alert">
+                <span>{{ profileError() }}</span>
+                <button type="button" class="app-header__retry" (click)="loadProfile()">
+                  Try again
+                </button>
+              </div>
+            } @else if (profileState() === 'ready') {
+              <div class="app-header__last-login">
+                <span class="app-header__last-login-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
+                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                </span>
+                <span class="app-header__last-login-copy">
+                  <span>Last login</span>
+                  @if (lastLogin(); as login) {
+                    <strong>{{ login.time }}</strong>
+                    <small>{{ login.date }}</small>
+                  } @else {
+                    <strong>Not available</strong>
+                  }
+                </span>
+              </div>
+            }
+
+            <button type="button" class="app-header__logout" (click)="logout()">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 17l5-5-5-5" />
+                <path d="M15 12H3" />
+                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </section>
       }
     </div>
   </div>

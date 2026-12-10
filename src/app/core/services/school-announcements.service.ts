@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { API } from '../constants/api.constants';
 import {
   AnnouncementOption,
   AnnouncementPublishOption,
   CreateSchoolAnnouncementPayload,
+  SchoolAnnouncement,
   SchoolAnnouncementOptions,
   SchoolAnnouncementPage,
   SchoolAnnouncementPriority,
@@ -41,17 +42,49 @@ export class SchoolAnnouncementsService {
     limit: number,
     target?: SchoolAnnouncementRecipient,
   ): Observable<ApiResponse<SchoolAnnouncementPage>> {
-    let params = new HttpParams().set('page', page).set('limit', limit);
     if (target) {
-      params = params.set('target', target);
+      return this.getPage(API.SCHOOL.ANNOUNCEMENTS, page, limit, target, 'school');
     }
 
-    return this.api.get<SchoolAnnouncementPage>(API.SCHOOL.ANNOUNCEMENTS, params).pipe(
-      map((response) => {
-        if (!response.data || !Array.isArray(response.data.items)) {
-          throw new Error('Announcements response did not contain a paginated list.');
-        }
-        return response;
+    return forkJoin({
+      school: this.getPage(API.SCHOOL.ANNOUNCEMENTS, 1, limit, undefined, 'school'),
+      platform: this.getPage(API.ANNOUNCEMENTS.LIST, 1, limit, undefined, 'super-admin'),
+    }).pipe(
+      switchMap(({ school, platform }) => {
+        const schoolPages = this.getPagesThrough(
+          API.SCHOOL.ANNOUNCEMENTS,
+          school.data,
+          Math.min(page, school.data.totalPages),
+          limit,
+          'school',
+        );
+        const platformPages = this.getPagesThrough(
+          API.ANNOUNCEMENTS.LIST,
+          platform.data,
+          Math.min(page, platform.data.totalPages),
+          limit,
+          'super-admin',
+        );
+
+        return forkJoin({ school: schoolPages, platform: platformPages }).pipe(
+          map(({ school: schoolItems, platform: platformItems }) => {
+            const total = school.data.total + platform.data.total;
+            const items = [...schoolItems, ...platformItems]
+              .sort((left, right) => this.timestamp(right) - this.timestamp(left))
+              .slice((page - 1) * limit, page * limit);
+
+            return {
+              ...school,
+              data: {
+                items,
+                total,
+                page,
+                limit,
+                totalPages: Math.ceil(total / limit),
+              },
+            };
+          }),
+        );
       }),
     );
   }
@@ -60,6 +93,82 @@ export class SchoolAnnouncementsService {
     payload: CreateSchoolAnnouncementPayload,
   ): Observable<ApiResponse<unknown>> {
     return this.api.post<unknown>(API.SCHOOL.ANNOUNCEMENTS, payload);
+  }
+
+  private getPage(
+    path: string,
+    page: number,
+    limit: number,
+    target: SchoolAnnouncementRecipient | undefined,
+    source: SchoolAnnouncement['source'],
+  ): Observable<ApiResponse<SchoolAnnouncementPage>> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    if (target) {
+      params = params.set('target', target);
+    }
+
+    return this.api.get<SchoolAnnouncementPage>(path, params).pipe(
+      map((response) => {
+        if (!response.data || !Array.isArray(response.data.items)) {
+          throw new Error('Announcements response did not contain a paginated list.');
+        }
+
+        return {
+          ...response,
+          data: {
+            ...response.data,
+            items: response.data.items.map((item) => this.withSource(item, source)),
+          },
+        };
+      }),
+    );
+  }
+
+  private getPagesThrough(
+    path: string,
+    firstPage: SchoolAnnouncementPage,
+    throughPage: number,
+    limit: number,
+    source: SchoolAnnouncement['source'],
+  ): Observable<SchoolAnnouncement[]> {
+    const remainingPages = Array.from(
+      { length: Math.max(0, throughPage - 1) },
+      (_, index) => this.getPage(path, index + 2, limit, undefined, source),
+    );
+
+    if (remainingPages.length === 0) {
+      return of(firstPage.items);
+    }
+
+    return forkJoin(remainingPages).pipe(
+      map((pages) => [...firstPage.items, ...pages.flatMap((response) => response.data.items)]),
+    );
+  }
+
+  private withSource(
+    item: SchoolAnnouncement,
+    source: SchoolAnnouncement['source'],
+  ): SchoolAnnouncement {
+    if (source === 'school') {
+      return { ...item, source };
+    }
+
+    const plan = typeof item.targetPlan === 'string'
+      ? item.targetPlan
+      : item.targetPlan && typeof item.targetPlan === 'object'
+        ? item.targetPlan.value ?? item.targetPlan.name ?? null
+        : null;
+    const audienceLabel = item.audienceType?.toUpperCase() === 'ALL'
+      ? 'All schools'
+      : plan?.replace(/_/g, ' ') ?? item.audienceLabel ?? 'Schools on selected plan';
+
+    return { ...item, source, target: 'all', audienceLabel };
+  }
+
+  private timestamp(announcement: SchoolAnnouncement): number {
+    const value = announcement.publishedAt ?? announcement.scheduledAt ?? announcement.createdAt;
+    const timestamp = value ? new Date(value).getTime() : 0;
+    return Number.isFinite(timestamp) ? timestamp : 0;
   }
 
   private parseOptions(data: unknown): SchoolAnnouncementOptions {
