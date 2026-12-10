@@ -24,6 +24,8 @@ export interface SchoolAnnouncement {
   title: string;
   message: string;
   target: SchoolAnnouncementRecipient;
+  audienceType?: string;
+  targetPlan?: string | null;
   priority?: SchoolAnnouncementPriority;
   status?: string;
   publishedAt?: string | null;

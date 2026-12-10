@@ -183,6 +183,13 @@
           <article class="announcement-card">
             <div class="announcement-card__content">
               <div class="announcement-card__badges">
+                <span
+                  class="badge"
+                  [class.badge--platform]="isSuperAdminAnnouncement(announcement)"
+                  [class.badge--school]="!isSuperAdminAnnouncement(announcement)"
+                >
+                  {{ isSuperAdminAnnouncement(announcement) ? 'Super Admin' : 'Your school' }}
+                </span>
                 <span class="badge badge--audience">{{ audienceLabel(announcement.target) }}</span>
                 @if (announcement.priority) {
                   <span [class]="'badge ' + priorityClass(announcement.priority)">
