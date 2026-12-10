@@ -106,6 +106,7 @@ export const API = {
     BLOCK: (id: string) => `/super-admin/schools/${id}/block`,
     UNBLOCK: (id: string) => `/super-admin/schools/${id}/unblock`,
     REVENUE: '/super-admin/revenue',
+    REVENUE_ANALYTICS: '/super-admin/revenue/analytics',
     AUDIT_LOGS: '/super-admin/audit-logs',
     SUBSCRIPTIONS: '/super-admin/subscriptions',
     ANALYTICS: '/super-admin/analytics/dashboard',
