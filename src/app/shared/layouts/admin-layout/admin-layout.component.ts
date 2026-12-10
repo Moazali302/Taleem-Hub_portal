@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { HeaderComponent } from '@app/header/header';
 import { User, LanguageOption } from '../../../core/models/user.model';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -13,17 +14,8 @@ import { User, LanguageOption } from '../../../core/models/user.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLayoutComponent {
-  // TODO: replace with data from AuthService once login/session is wired up.
-  // Header renders once for the whole role here, not duplicated per page —
-  // same pattern as SuperAdminLayoutComponent.
-  currentUser: User = {
-    id: '1',
-    name: 'Muaz Ali',
-    email: 'muaz.ali@example.com',
-    role: 'Admin',
-    avatarUrl: '',
-    initials: 'MA',
-  };
+  private readonly authService = inject(AuthService);
+  readonly currentUser: User = this.buildCurrentUser();
 
   languages: LanguageOption[] = [{ code: 'en', label: 'English' }];
   activeLanguage = 'en';
@@ -34,5 +26,19 @@ export class AdminLayoutComponent {
 
   onLanguageChange(code: string): void {
     // TODO: wire up to i18n service
+  }
+
+  private buildCurrentUser(): User {
+    const stored = this.authService.getCurrentUser();
+    const role = this.authService.getRole();
+    const name = stored?.name || 'Admin';
+    return {
+      id: stored?.id || 'admin',
+      name,
+      email: stored?.email || '',
+      role: stored?.role || role || 'Admin',
+      avatarUrl: stored?.avatarUrl,
+      initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
+    };
   }
 }
