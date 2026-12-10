@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: #172b57;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.recipient-announcements {
+  min-height: calc(100vh - 64px);
+  margin: -24px;
+  padding: 28px 32px 36px;
+  background: #f3f5fa;
+
+  &__header {
+    margin-bottom: 20px;
+
+    h1 {
+      margin: 0;
+      color: #101f43;
+      font: 750 24px/1.2 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    p {
+      margin: 5px 0 0;
+      color: #71809d;
+      font-size: 12px;
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 16px;
+
+    button,
+    button.is-active {
+      min-height: 38px;
+      border: 1px solid #e1e6f0;
+      border-radius: 9px;
+      padding: 0 14px;
+      background: #fff;
+      color: #24395f;
+      font: 600 12px 'Inter', sans-serif;
+      cursor: pointer;
+    }
+
+    button.is-active {
+      border-color: #17306f;
+      background: #17306f;
+      color: #fff;
+    }
+  }
+
+  &__list {
+    display: flex;
+    max-width: 720px;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  &__card,
+  &__state {
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 5px rgb(24 43 84 / 4%);
+  }
+
+  &__card {
+    padding: 17px 18px 16px;
+
+    h2 {
+      margin: 0;
+      color: #152548;
+      font: 700 15px/1.4 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+
+    p {
+      margin: 4px 0 0;
+      color: #53617d;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: #71809d;
+    font-size: 11px;
+  }
+
+  &__state {
+    display: flex;
+    min-height: 150px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #71809d;
+    font-size: 13px;
+    text-align: center;
+
+    p { margin: 0; }
+    &--error { color: #a4262c; }
+  }
+
+  &__pagination {
+    display: flex;
+    max-width: 720px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+    color: #71809d;
+    font-size: 11px;
+
+    button {
+      min-height: 36px;
+      border: 1px solid #e1e6f0;
+      border-radius: 9px;
+      padding: 0 12px;
+      background: #fff;
+      color: #263d66;
+      cursor: pointer;
+
+      &:disabled { opacity: .55; cursor: not-allowed; }
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .recipient-announcements {
+    margin: -24px;
+    padding: 22px 18px 30px;
+  }
+}

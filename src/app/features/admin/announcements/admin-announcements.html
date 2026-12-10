@@ -178,8 +178,12 @@
         </div>
       } @else if (announcements().length === 0) {
         <div class="announcements__state">No announcements found.</div>
+      } @else if (visibleAnnouncements().length === 0 && selectedTarget()) {
+        <div class="announcements__state">
+          No matching announcements on this page. Try another page or select All.
+        </div>
       } @else {
-        @for (announcement of announcements(); track announcement.id) {
+        @for (announcement of visibleAnnouncements(); track announcement.id) {
           <article class="announcement-card">
             <div class="announcement-card__content">
               <div class="announcement-card__badges">
@@ -190,7 +194,7 @@
                 >
                   {{ isSuperAdminAnnouncement(announcement) ? 'Super Admin' : 'Your school' }}
                 </span>
-                <span class="badge badge--audience">{{ audienceLabel(announcement.target) }}</span>
+                <span class="badge badge--audience">{{ announcementAudienceLabel(announcement) }}</span>
                 @if (announcement.priority) {
                   <span [class]="'badge ' + priorityClass(announcement.priority)">
                     {{ optionLabel(options()?.priorities, announcement.priority, announcement.priority) }}
@@ -210,7 +214,13 @@
 
     @if (!isLoading() && !listError() && total() > 0) {
       <footer class="announcements__pagination">
-        <span>Showing {{ firstResult() }} to {{ lastResult() }} of {{ total() }}</span>
+        @if (selectedTarget()) {
+          <span>
+            {{ visibleAnnouncements().length }} matching on this page · {{ total() }} total
+          </span>
+        } @else {
+          <span>Showing {{ firstResult() }} to {{ lastResult() }} of {{ total() }}</span>
+        }
         <nav aria-label="Announcement pages">
           <button type="button" class="button button--secondary"
             [disabled]="currentPage() <= 1" (click)="changePage(currentPage() - 1)">

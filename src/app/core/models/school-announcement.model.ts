@@ -23,9 +23,11 @@ export interface SchoolAnnouncement {
   id: string | number;
   title: string;
   message: string;
-  target: SchoolAnnouncementRecipient;
+  target?: SchoolAnnouncementRecipient;
+  audienceLabel?: string | null;
   audienceType?: string;
-  targetPlan?: string | null;
+  targetPlan?: string | { name?: string; value?: string } | null;
+  source?: 'school' | 'super-admin';
   priority?: SchoolAnnouncementPriority;
   status?: string;
   publishedAt?: string | null;
