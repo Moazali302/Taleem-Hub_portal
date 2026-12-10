@@ -46,7 +46,7 @@ export class SchoolAnnouncementsService {
       params = params.set('target', target);
     }
 
-    return this.api.get<SchoolAnnouncementPage>(API.SCHOOL.ANNOUNCEMENTS, params).pipe(
+    return this.api.get<SchoolAnnouncementPage>(API.ANNOUNCEMENTS.LIST, params).pipe(
       map((response) => {
         if (!response.data || !Array.isArray(response.data.items)) {
           throw new Error('Announcements response did not contain a paginated list.');

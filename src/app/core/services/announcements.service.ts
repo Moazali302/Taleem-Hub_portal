@@ -36,9 +36,8 @@ interface AnnouncementApiPayload {
   title: string;
   message: string;
   audienceType: string;
-  targetPlan: string | null;
+  targetPlan?: string;
   status: 'PUBLISHED';
-  target: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -85,9 +84,8 @@ export class AnnouncementsService {
       title: payload.title,
       message: payload.message,
       audienceType: payload.audienceType,
-      targetPlan: payload.targetPlan,
       status: 'PUBLISHED',
-      target: payload.target,
+      ...(payload.targetPlan ? { targetPlan: payload.targetPlan } : {}),
     };
 
     return this.api.post<AnnouncementApiItem>(API.SUPER_ADMIN.ANNOUNCEMENTS, body);
@@ -135,10 +133,13 @@ export class AnnouncementsService {
     return plan?.value ?? plan?.name ?? null;
   }
 
-  private toUiAudience(plan: string | null, label?: string | null): 'basic' | 'advanced' | 'premium' | 'custom' {
+  private toUiAudience(
+    plan: string | null,
+    label?: string | null,
+  ): 'free_trial' | 'basic' | 'advanced' | 'premium' | 'custom' {
     const normalizedPlan = plan?.toLowerCase();
     if (normalizedPlan === 'free_trial') {
-      return label?.toLowerCase().includes('premium') ? 'premium' : 'basic';
+      return 'free_trial';
     }
     if (normalizedPlan === 'advance' || normalizedPlan === 'advanced') {
       return 'advanced';

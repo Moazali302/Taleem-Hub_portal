@@ -229,6 +229,12 @@ export class AdminAnnouncementsComponent {
       ?? (target === 'all' ? 'Everyone' : target);
   }
 
+  isSuperAdminAnnouncement(announcement: SchoolAnnouncement): boolean {
+    return announcement.audienceType?.toUpperCase() === 'ALL'
+      || announcement.audienceType?.toUpperCase() === 'PLAN'
+      || Boolean(announcement.targetPlan);
+  }
+
   announcementDate(announcement: SchoolAnnouncement): string {
     const timestamp = announcement.scheduledAt ?? announcement.publishedAt ?? announcement.createdAt;
     if (!timestamp) {
