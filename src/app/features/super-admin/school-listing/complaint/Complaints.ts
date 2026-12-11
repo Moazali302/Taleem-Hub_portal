@@ -19,6 +19,7 @@ import {
   COMPLAINT_STATUS_LABELS,
   COMPLAINT_STATUS_OPTIONS,
   Complaint,
+  ComplaintAttachment,
   ComplaintListQuery,
   ComplaintPriority,
   ComplaintSortBy,
@@ -30,6 +31,7 @@ import { ComplaintsService } from '@app/core/services/complaint.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
+import { downloadBlob } from '@app/shared/utlis/file-download.util';
 
 const PRIORITY_COLORS: Record<string, StatusBadgeColor> = {
   LOW: { bg: '#e0f2fe', text: '#0369a1', dot: '#0ea5e9' },
@@ -100,6 +102,7 @@ export class ComplaintsComponent implements OnInit, OnDestroy {
   isDetailLoading = false;
   detailError = '';
   isSaving = false;
+  downloadingAttachment: string | null = null;
 
   readonly form = new FormGroup({
     status: new FormControl<ComplaintStatus>('OPEN', { nonNullable: true }),
@@ -117,21 +120,28 @@ export class ComplaintsComponent implements OnInit, OnDestroy {
   private detailTarget: Complaint | null = null;
 
   readonly columnDefs: ColDef<Complaint>[] = [
-    { field: 'id', headerName: 'ID', minWidth: 250, flex: 1.5, sortable: false },
+    { field: 'complaintNo', headerName: 'Complaint No', minWidth: 160, flex: 1.1, sortable: false },
     {
       headerName: 'School',
       minWidth: 150,
       flex: 1,
       sortable: false,
-      valueGetter: (params) => params.data?.school?.name ?? '—',
+      valueGetter: (params) => params.data?.school?.name ?? params.data?.schoolName ?? '—',
     },
     { field: 'subject', headerName: 'Subject', minWidth: 190, flex: 1.5, sortable: false },
+    {
+      field: 'category',
+      headerName: 'Category',
+      minWidth: 140,
+      sortable: false,
+      valueFormatter: (params) => this.optionLabel(params.value as string | undefined),
+    },
     {
       headerName: 'Raised By',
       minWidth: 140,
       flex: 1,
       sortable: false,
-      valueGetter: (params) => params.data?.raisedBy?.name ?? '—',
+      valueGetter: (params) => params.data?.raisedBy?.name ?? params.data?.adminName ?? '—',
     },
     {
       field: 'priority',
@@ -265,7 +275,7 @@ export class ComplaintsComponent implements OnInit, OnDestroy {
   exportCsv(): void {
     try {
       downloadCsv('complaints.csv', [
-        { header: 'ID', value: (row) => row.id },
+        { header: 'Complaint No', value: (row) => row.complaintNo },
         { header: 'School', value: (row) => row.school?.name ?? '' },
         { header: 'Subject', value: (row) => row.subject },
         { header: 'Raised By', value: (row) => row.raisedBy?.name ?? '' },
@@ -391,6 +401,37 @@ export class ComplaintsComponent implements OnInit, OnDestroy {
   formatDateTime(value: string): string {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '—' : dateTimeFormatter.format(date);
+  }
+
+  optionLabel(value: string | undefined): string {
+    return value
+      ? value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+      : '—';
+  }
+
+  downloadAttachment(attachment: ComplaintAttachment): void {
+    const key = attachment.id ?? attachment.downloadUrl;
+    if (this.downloadingAttachment) {
+      return;
+    }
+
+    this.downloadingAttachment = key;
+    this.complaintsService.downloadAttachment(attachment).subscribe({
+      next: (blob) => {
+        downloadBlob(blob, attachment.fileName);
+        this.downloadingAttachment = null;
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.downloadingAttachment = null;
+        this.toaster.error(getHttpErrorMessage(error));
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  attachmentKey(attachment: ComplaintAttachment): string {
+    return attachment.id ?? attachment.downloadUrl;
   }
 
   private listQuery(): ComplaintListQuery {
