@@ -7,6 +7,8 @@ import { StudentCreatePageComponent } from './add-student/student-create-page';
 import { AdminFeesComponent } from './fees/admin-fees';
 import { AdminAttendanceComponent } from './attendance/admin-attendance';
 import { AdminAnnouncementsComponent } from './announcements/admin-announcements';
+import { AdminComplaintsComponent } from './complaints/admin-complaints';
+import { RaiseComplaintComponent } from './complaints/raise-complaint';
 
 export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -18,4 +20,6 @@ export const adminRoutes: Routes = [
   { path: 'fees', component: AdminFeesComponent },
   { path: 'attendance', component: AdminAttendanceComponent },
   { path: 'announcements', component: AdminAnnouncementsComponent },
+  { path: 'complaints/raise', component: RaiseComplaintComponent },
+  { path: 'complaints', component: AdminComplaintsComponent },
 ];

@@ -25,7 +25,7 @@ describe('PlatformAnalyticsService', () => {
     let result: SuperAdminAnalyticsDashboard | undefined;
     service.getAnalytics().subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/analytics/dashboard'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetSuperAdminAnalyticsDashboard'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('range')).toBe('30D');
 
@@ -37,7 +37,7 @@ describe('PlatformAnalyticsService', () => {
   it('sends the selected dashboard range to the backend', () => {
     service.getAnalytics('12M').subscribe();
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/analytics/dashboard'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetSuperAdminAnalyticsDashboard'));
     expect(request.request.params.get('range')).toBe('12M');
     request.flush({ success: true, message: 'Analytics loaded', data: {} });
   });

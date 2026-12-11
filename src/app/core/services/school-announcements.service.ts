@@ -92,7 +92,7 @@ export class SchoolAnnouncementsService {
   createAnnouncement(
     payload: CreateSchoolAnnouncementPayload,
   ): Observable<ApiResponse<unknown>> {
-    return this.api.post<unknown>(API.SCHOOL.ANNOUNCEMENTS, payload);
+    return this.api.post<unknown>(API.SCHOOL.CREATE_ANNOUNCEMENT, payload);
   }
 
   private getPage(

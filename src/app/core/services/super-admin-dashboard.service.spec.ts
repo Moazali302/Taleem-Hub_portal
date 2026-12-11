@@ -25,7 +25,7 @@ describe('SuperAdminDashboardService', () => {
     let result: SuperAdminDashboard | undefined;
     service.getDashboard().subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/dashboard'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetSuperAdminDashboardData'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('recentSchoolsLimit')).toBe('5');
     expect(request.request.params.get('demoRequestsLimit')).toBe('5');
@@ -66,7 +66,7 @@ describe('SuperAdminDashboardService', () => {
       expiringLimit: 50,
     }).subscribe();
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/dashboard'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetSuperAdminDashboardData'));
     expect(request.request.params.get('recentSchoolsLimit')).toBe('3');
     expect(request.request.params.get('demoRequestsLimit')).toBe('4');
     expect(request.request.params.get('activityLimit')).toBe('25');
@@ -78,7 +78,7 @@ describe('SuperAdminDashboardService', () => {
     let result: unknown;
     service.getRevenueAnalytics(6).subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/revenue/analytics'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetSuperAdminRevenueAnalytics'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('months')).toBe('6');
 

@@ -25,7 +25,7 @@ describe('SchoolAnnouncementsService', () => {
   it('loads recipient-filtered school announcements from the school endpoint', () => {
     service.getAnnouncements(1, 20, 'teachers').subscribe();
 
-    const request = http.expectOne((req) => req.url.endsWith('/school/announcements'));
+    const request = http.expectOne((req) => req.url.endsWith('/school/announcements/GetAllSchoolAnnouncements'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.keys().sort()).toEqual(['limit', 'page', 'target']);
     expect(request.request.params.get('target')).toBe('teachers');
@@ -40,8 +40,8 @@ describe('SchoolAnnouncementsService', () => {
     let result: ApiResponse<SchoolAnnouncementPage> | undefined;
     service.getAnnouncements(1, 20).subscribe((response) => (result = response));
 
-    const schoolRequest = http.expectOne((req) => req.url.endsWith('/school/announcements'));
-    const platformRequest = http.expectOne((req) => req.url.endsWith('/announcements'));
+    const schoolRequest = http.expectOne((req) => req.url.endsWith('/school/announcements/GetAllSchoolAnnouncements'));
+    const platformRequest = http.expectOne((req) => req.url.endsWith('/announcements/GetSchoolAnnouncements'));
     expect(schoolRequest.request.params.has('target')).toBe(false);
     expect(platformRequest.request.params.has('target')).toBe(false);
 
