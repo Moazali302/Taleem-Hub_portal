@@ -1,0 +1,127 @@
+<main class="raise">
+  <header class="raise__header">
+    <div>
+      <h1>Raise a Complaint</h1>
+      <p>School Admin → Super Admin. Report a portal issue and track it here.</p>
+    </div>
+  </header>
+
+  <form class="raise__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="raise__grid">
+      <label class="raise__field">
+        <span>Category <b>*</b></span>
+        <select formControlName="category">
+          @for (option of categoryOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="raise__field">
+        <span>Module <b>*</b></span>
+        <select formControlName="module">
+          @for (option of moduleOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="raise__field">
+        <span>Subject <b>*</b></span>
+        <input
+          type="text"
+          formControlName="subject"
+          maxlength="255"
+          placeholder="Short title of the issue"
+          [attr.aria-invalid]="isInvalid('subject')"
+        />
+        @if (isInvalid('subject')) {
+          <small class="raise__error">Enter a subject (255 characters or fewer).</small>
+        }
+      </label>
+
+      <label class="raise__field">
+        <span>Priority <b>*</b></span>
+        <select formControlName="priority">
+          @for (option of priorityOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="raise__field raise__field--status">
+        <span>Status</span>
+        <select disabled aria-label="New complaint status">
+          <option>Open</option>
+        </select>
+        <small>New complaints always start as Open.</small>
+      </label>
+    </div>
+
+    <label class="raise__field raise__field--wide">
+      <span>Description <b>*</b></span>
+      <textarea
+        rows="5"
+        formControlName="description"
+        maxlength="5000"
+        placeholder="Explain what happened..."
+        [attr.aria-invalid]="isInvalid('description')"
+      ></textarea>
+      @if (isInvalid('description')) {
+        <small class="raise__error">Enter a description (5,000 characters or fewer).</small>
+      }
+    </label>
+
+    @if (showStepsToReproduce) {
+      <label class="raise__field raise__field--wide">
+        <span>Steps to reproduce</span>
+        <textarea
+          rows="3"
+          formControlName="stepsToReproduce"
+          maxlength="5000"
+          placeholder="1. Open... 2. Click..."
+        ></textarea>
+        <small>Shown for Bug / Technical complaints.</small>
+      </label>
+    }
+
+    <div class="raise__field raise__field--wide">
+      <span>Attachments</span>
+      <label class="raise__dropzone">
+        <input
+          type="file"
+          accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf"
+          multiple
+          [disabled]="isSubmitting() || files().length >= 5"
+          (change)="onFilesSelected($event)"
+        />
+        <span>Drag screenshots here or <u>browse</u> · PNG, JPG, PDF up to 5 MB</span>
+      </label>
+      <small>Up to 5 files, 5 MB per file.</small>
+      @if (fileError()) {
+        <small class="raise__error" role="alert">{{ fileError() }}</small>
+      }
+      @if (files().length) {
+        <ul class="raise__files">
+          @for (file of files(); track file.name + file.lastModified; let index = $index) {
+            <li>
+              <span>{{ file.name }} · {{ (file.size / 1024 / 1024).toFixed(2) }} MB</span>
+              <button type="button" [disabled]="isSubmitting()" (click)="removeFile(index)">Remove</button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (submitError()) {
+      <p class="raise__submit-error" role="alert">{{ submitError() }}</p>
+    }
+
+    <footer class="raise__actions">
+      <a class="button button--secondary" routerLink="/admin/complaints">Cancel</a>
+      <button class="button button--primary" type="submit" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Submitting…' : 'Submit Complaint' }}
+      </button>
+    </footer>
+  </form>
+</main>

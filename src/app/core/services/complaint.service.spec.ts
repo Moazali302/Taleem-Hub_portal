@@ -5,10 +5,11 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComplaintsService } from './complaint.service';
-import { Complaint } from '../models/Complaint.model';
+import { Complaint, ComplaintAttachment } from '../models/Complaint.model';
 
 const COMPLAINT: Complaint = {
   id: '54e00d31-85d1-4376-812f-382a45e7910a',
+  complaintNo: 'CMP-2210',
   school: { id: 10, name: 'School Name' },
   subject: 'Complaint subject',
   description: 'Complaint details',
@@ -46,7 +47,7 @@ describe('ComplaintsService', () => {
       sortOrder: 'ASC',
     }).subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith('/super-admin/complaints'));
+    const request = http.expectOne((req) => req.url.endsWith('/SuperAdmin/GetAllSuperAdminComplaints'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.keys().sort()).toEqual([
       'limit',
@@ -73,7 +74,7 @@ describe('ComplaintsService', () => {
     let result: Complaint | undefined;
     service.getComplaint(COMPLAINT.id).subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith(`/super-admin/complaints/${COMPLAINT.id}`));
+    const request = http.expectOne((req) => req.url.endsWith(`/SuperAdmin/GetSuperAdminComplaint/${COMPLAINT.id}`));
     expect(request.request.method).toBe('GET');
     request.flush({ success: true, message: 'Complaint loaded', data: COMPLAINT });
     expect(result).toEqual(COMPLAINT);
@@ -84,7 +85,7 @@ describe('ComplaintsService', () => {
     let result: Complaint | undefined;
     service.updateComplaint(COMPLAINT.id, payload).subscribe((response) => (result = response.data));
 
-    const request = http.expectOne((req) => req.url.endsWith(`/super-admin/complaints/${COMPLAINT.id}`));
+    const request = http.expectOne((req) => req.url.endsWith(`/SuperAdmin/UpdateSuperAdminComplaint/${COMPLAINT.id}`));
     expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual(payload);
     expect(request.request.body).not.toHaveProperty('schoolId');
@@ -93,5 +94,63 @@ describe('ComplaintsService', () => {
     const updated = { ...COMPLAINT, ...payload };
     request.flush({ success: true, message: 'Complaint updated', data: updated });
     expect(result).toEqual(updated);
+  });
+
+  it('loads the logged-in school complaints with pagination', () => {
+    let result: unknown;
+    service.getSchoolComplaints(2, 10).subscribe((response) => (result = response.data));
+
+    const request = http.expectOne((req) => req.url.endsWith('/complaints/GetAllAdminComplaints'));
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('limit')).toBe('10');
+    const page = { items: [COMPLAINT], total: 1, page: 2, limit: 10, totalPages: 1 };
+    request.flush({ success: true, message: 'Complaints loaded', data: page });
+    expect(result).toEqual(page);
+  });
+
+  it('submits the complaint as multipart form data with repeated attachments', () => {
+    const first = new File(['image'], 'screen.png', { type: 'image/png' });
+    const second = new File(['pdf'], 'details.pdf', { type: 'application/pdf' });
+    let result: Complaint | undefined;
+    service.createSchoolComplaint({
+      subject: 'Attendance issue',
+      description: 'Attendance is incorrect.',
+      category: 'BUG_TECHNICAL',
+      module: 'ATTENDANCE',
+      priority: 'HIGH',
+      stepsToReproduce: 'Open attendance and select a class.',
+      attachments: [first, second],
+    }).subscribe((response) => (result = response.data));
+
+    const request = http.expectOne((req) => req.url.endsWith('/complaints/CreateAdminComplaint'));
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeInstanceOf(FormData);
+    expect(request.request.headers.has('Content-Type')).toBe(false);
+    const formData = request.request.body as FormData;
+    expect(formData.get('subject')).toBe('Attendance issue');
+    expect(formData.get('category')).toBe('BUG_TECHNICAL');
+    expect(formData.getAll('attachments')).toEqual([first, second]);
+    expect(formData.has('schoolId')).toBe(false);
+    request.flush({ success: true, message: 'Complaint created', data: COMPLAINT });
+    expect(result).toEqual(COMPLAINT);
+  });
+
+  it('downloads attachment content through the authenticated API client', () => {
+    const attachment: ComplaintAttachment = {
+      fileName: 'screen.png',
+      downloadUrl: '/v1/complaints/DownloadAdminComplaintAttachment/1/2',
+    };
+    let result: Blob | undefined;
+    service.downloadAttachment(attachment).subscribe((blob) => (result = blob));
+
+    const request = http.expectOne(
+      'http://localhost:3000/v1/complaints/DownloadAdminComplaintAttachment/1/2',
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    const blob = new Blob(['image'], { type: 'image/png' });
+    request.flush(blob);
+    expect(result).toBe(blob);
   });
 });

@@ -116,7 +116,7 @@
               </svg>
             </button>
             <div class="detail__heading">
-              <p class="detail__id">Complaint · {{ complaint.id }}</p>
+              <p class="detail__id">Complaint · {{ complaint.complaintNo }}</p>
               <h2 class="detail__title">{{ complaint.subject }}</h2>
             </div>
           </header>
@@ -125,15 +125,23 @@
             <dl class="detail__meta">
               <div>
                 <dt>School</dt>
-                <dd>{{ complaint.school?.name ?? '—' }}</dd>
+                <dd>{{ complaint.school?.name ?? complaint.schoolName ?? '—' }}</dd>
               </div>
               <div>
                 <dt>Raised by</dt>
-                <dd>{{ complaint.raisedBy?.name ?? '—' }}</dd>
+                <dd>{{ complaint.raisedBy?.name ?? complaint.adminName ?? '—' }}</dd>
               </div>
               <div>
                 <dt>Priority</dt>
                 <dd><span class="detail__priority" [class]="'detail__priority detail__priority--' + complaint.priority.toLowerCase()">{{ complaint.priority }}</span></dd>
+              </div>
+              <div>
+                <dt>Category</dt>
+                <dd>{{ optionLabel(complaint.category) }}</dd>
+              </div>
+              <div>
+                <dt>Module</dt>
+                <dd>{{ optionLabel(complaint.module) }}</dd>
               </div>
               <div>
                 <dt>Created at</dt>
@@ -143,6 +151,33 @@
                 <dt>Description</dt>
                 <dd class="detail__description">{{ complaint.description }}</dd>
               </div>
+              @if (complaint.stepsToReproduce) {
+                <div class="detail__meta-wide">
+                  <dt>Steps to reproduce</dt>
+                  <dd class="detail__description">{{ complaint.stepsToReproduce }}</dd>
+                </div>
+              }
+              @if (complaint.attachments?.length) {
+                <div class="detail__meta-wide">
+                  <dt>Attachments</dt>
+                  <dd>
+                    <ul class="detail__attachments">
+                      @for (attachment of complaint.attachments; track attachmentKey(attachment)) {
+                        <li>
+                          <span>{{ attachment.fileName }}</span>
+                          <button
+                            type="button"
+                            [disabled]="downloadingAttachment === attachmentKey(attachment)"
+                            (click)="downloadAttachment(attachment)"
+                          >
+                            {{ downloadingAttachment === attachmentKey(attachment) ? 'Downloading…' : 'Download' }}
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  </dd>
+                </div>
+              }
             </dl>
 
             <label class="detail__field">

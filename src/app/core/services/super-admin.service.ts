@@ -174,7 +174,7 @@ export class SuperAdminService {
   }
 
   updateDemoRequestStatus(
-    id: number,
+    id: number | string,
     status: DemoRequestStatus,
   ): Observable<ApiResponse<DemoRequest>> {
     return this.api.patch<DemoRequest>(API.SUPER_ADMIN.DEMO_REQUEST_STATUS(id.toString()), { status });

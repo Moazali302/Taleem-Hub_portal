@@ -22,7 +22,7 @@ interface RefreshResponse {
 
 /**
  * On a 401 from a protected endpoint, tries once to silently mint a fresh access token via
- * the httpOnly refresh cookie (POST /auth/refresh-token), then retries the original request.
+ * the httpOnly refresh cookie (POST /auth/RefreshAuthToken), then retries the original request.
  *
  * - Authentication endpoints are never refreshed, except the protected profile endpoint.
  *   A 401 from login/OTP/logout means invalid credentials or no session, not an expired

@@ -11,7 +11,13 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AgGridAngular } from 'ag-grid-angular';
-import { ColDef, GridApi, GridReadyEvent, PaginationChangedEvent } from 'ag-grid-community';
+import {
+  ColDef,
+  GridApi,
+  GridReadyEvent,
+  PaginationChangedEvent,
+  RowClickedEvent,
+} from 'ag-grid-community';
 import { compactGridTheme } from '../data-grid/compact-grid-theme';
 
 /**
@@ -44,11 +50,16 @@ export class DataGridComponent<T = unknown> implements OnChanges {
   /** Fixed viewport height — grid scrolls internally (vertical + horizontal) beyond this */
   @Input() height = '520px';
 
+  /** Emit row clicks and show an interactive cursor when enabled by the parent. */
+  @Input() clickableRows = false;
+
   @Output() gridReady = new EventEmitter<GridReadyEvent<T>>();
+  @Output() rowClicked = new EventEmitter<T>();
 
   @ViewChild(AgGridAngular) private agGrid?: AgGridAngular<T>;
 
   readonly theme = compactGridTheme;
+  readonly clickableRowStyle = { cursor: 'pointer' };
 
   readonly defaultColDef: ColDef = {
     resizable: true,
@@ -72,6 +83,12 @@ export class DataGridComponent<T = unknown> implements OnChanges {
   onGridReady(event: GridReadyEvent<T>): void {
     this.gridApi = event.api;
     this.gridReady.emit(event);
+  }
+
+  onRowClicked(event: RowClickedEvent<T>): void {
+    const target = event.event?.target;
+    if (target instanceof Element && target.closest('button, a, [role="button"]')) return;
+    if (event.data !== undefined) this.rowClicked.emit(event.data);
   }
 
   onPaginationChanged(_: PaginationChangedEvent<T>): void {

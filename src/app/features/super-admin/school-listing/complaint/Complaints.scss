@@ -252,6 +252,36 @@ $muted: #6b7694;
     white-space: pre-wrap;
   }
 
+  &__attachments {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #e3e7f1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 400;
+    }
+
+    button {
+      border: 0;
+      background: transparent;
+      color: #17306f;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:disabled { opacity: 0.6; cursor: not-allowed; }
+    }
+  }
+
   &__priority {
     display: inline-flex;
     padding: 4px 10px;

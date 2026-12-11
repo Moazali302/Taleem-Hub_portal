@@ -5,7 +5,7 @@ export type DemoRequestStatus =
   | 'rejected';
 
 export interface DemoRequest {
-  id: number;
+  id: number | string;
   full_name: string;
   school_name: string;
   email: string;
