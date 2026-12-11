@@ -92,12 +92,7 @@ columnDefs: ColDef<School>[] = [
       cellRenderer: RowActionsCellRendererComponent,
       cellRendererParams: {
         viewLabel: 'View Details',
-        onView: (row: School) => {
-          const slug = schoolRouteSlug(row, this.schools);
-          void this.router.navigate(['/super-admin/schools', slug], {
-            state: { schoolId: row.id, schoolSlug: slug },
-          });
-        },
+        onView: (row: School) => this.openSchoolDetails(row),
         onEdit: (row: School) => {
           const slug = schoolRouteSlug(row, this.schools);
           void this.router.navigate(['/super-admin/schools', slug, 'edit'], {
@@ -160,6 +155,13 @@ columnDefs: ColDef<School>[] = [
 
   onStatusFilterChange(value: SchoolStatus | 'all'): void {
     this.statusFilter = value;
+  }
+
+  openSchoolDetails(row: School): void {
+    const slug = schoolRouteSlug(row, this.schools);
+    void this.router.navigate(['/super-admin/schools', slug], {
+      state: { schoolId: row.id, schoolSlug: slug },
+    });
   }
 
   onExport(): void {

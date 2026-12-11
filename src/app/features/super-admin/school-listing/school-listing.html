@@ -55,6 +55,8 @@
       [columnDefs]="columnDefs"
       [quickFilterText]="searchTerm"
       [pageSize]="10"
+      [clickableRows]="true"
+      (rowClicked)="openSchoolDetails($event)"
     />
   </section>
 

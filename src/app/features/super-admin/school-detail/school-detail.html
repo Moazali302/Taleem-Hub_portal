@@ -1,4 +1,4 @@
-<main class="school-detail">
+<main class="school-detail" animate.enter="school-detail-page-enter">
   <header class="school-detail__page-header">
     <div>
       <h1>School Details</h1>
@@ -55,13 +55,17 @@
           <dd>{{ detail.owner_name || 'Not provided' }}</dd>
         </div>
         <div>
+          <dt>Email</dt>
+          <dd>{{ detail.owner_email || 'Not provided' }}</dd>
+        </div>
+        <div>
           <dt>Phone</dt>
           <dd>{{ detail.owner_phone || detail.phone || 'Not provided' }}</dd>
         </div>
-        <div>
+        <!-- <div>
           <dt>Created</dt>
           <dd>{{ detail.created_at ? (detail.created_at | date: 'MMM d, y') : 'Not provided' }}</dd>
-        </div>
+        </div> -->
       </dl>
     </section>
 
