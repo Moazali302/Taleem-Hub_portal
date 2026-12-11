@@ -88,7 +88,7 @@ export class AnnouncementsService {
       ...(payload.targetPlan ? { targetPlan: payload.targetPlan } : {}),
     };
 
-    return this.api.post<AnnouncementApiItem>(API.SUPER_ADMIN.ANNOUNCEMENTS, body);
+    return this.api.post<AnnouncementApiItem>(API.SUPER_ADMIN.CREATE_ANNOUNCEMENT, body);
   }
 
   private extractItems<T>(data: unknown): T[] {

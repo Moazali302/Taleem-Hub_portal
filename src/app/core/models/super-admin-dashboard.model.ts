@@ -1,3 +1,5 @@
+import { DemoRequestStatus } from './demo-request.model';
+
 export interface SuperAdminDashboardSummary {
   totalSchools: {
     total: number;
@@ -47,7 +49,7 @@ export interface SuperAdminDashboardDemoRequest {
   phone: string;
   instituteName: string;
   comment: string | null;
-  status: string;
+  status: DemoRequestStatus;
   createdAt: string;
 }
 

@@ -57,6 +57,19 @@ export class ApiService {
     });
   }
 
+  getBlob(path: string): Observable<Blob> {
+    const url = /^https?:\/\//i.test(path)
+      ? path
+      : path.startsWith('/v1/') && this.baseUrl.endsWith('/v1')
+        ? `${new URL(this.baseUrl).origin}${path}`
+        : `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+
+    return this.http.get(url, {
+      responseType: 'blob',
+      withCredentials: true,
+    });
+  }
+
   postFlat<T>(path: string, body: any = {}): Observable<T> {
     return this.http.post<T>(`${this.baseUrl}${path}`, body, {
       withCredentials: true,

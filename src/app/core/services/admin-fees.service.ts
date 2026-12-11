@@ -103,7 +103,7 @@ export class AdminFeesService {
   }
 
   getPaymentHistory(id: string): Observable<ApiResponse<FeePayment[]>> {
-    return this.api.get<unknown>(API.FEES.PAYMENTS(id)).pipe(
+    return this.api.get<unknown>(API.FEES.PAYMENT_HISTORY(id)).pipe(
       map((response): ApiResponse<FeePayment[]> => ({
         ...response,
         data: paymentRowsFrom(response.data),

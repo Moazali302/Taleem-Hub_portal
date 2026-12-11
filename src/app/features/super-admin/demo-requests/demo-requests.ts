@@ -9,6 +9,7 @@ import { StatusBadgeCellRendererComponent } from '@shared/components/data-grid/s
 import { ICustomCellRenderer } from '@app/core/models/custom-cell-renderer.model';
 import { CustomCellEvent } from '@app/core/models/custom-cell-event.model';
 import { SuperAdminService } from '@app/core/services/super-admin.service';
+import { SuperAdminDashboardService } from '@app/core/services/super-admin-dashboard.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { DemoRequest } from '@app/core/models/demo-request.model';
 
@@ -75,6 +76,7 @@ export class DemoRequestsComponent implements OnInit {
 
   constructor(
     private readonly superAdminService: SuperAdminService,
+    private readonly dashboardService: SuperAdminDashboardService,
     private readonly toaster: ToastService,
     private readonly cdr: ChangeDetectorRef,
   ) {}
@@ -85,10 +87,19 @@ export class DemoRequestsComponent implements OnInit {
 
   loadRequests(): void {
     this.isLoading = true;
-    this.superAdminService.getDemoRequests().subscribe({
+    this.dashboardService.getDashboard().subscribe({
       next: (res) => {
         this.isLoading = false;
-        this.requests = res.data;
+        this.requests = (res.data.demoRequests ?? []).map((request) => ({
+          id: request.id,
+          full_name: request.name,
+          school_name: request.instituteName,
+          email: request.email,
+          phone: request.phone,
+          message: request.comment,
+          status: request.status,
+          created_at: request.createdAt,
+        }));
         this.refreshStatCards();
         this.cdr.markForCheck();
       },

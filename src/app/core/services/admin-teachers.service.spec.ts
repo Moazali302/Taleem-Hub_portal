@@ -160,7 +160,7 @@ describe('AdminTeachersService', () => {
       monthly_salary: 60000,
     };
     service.updateTeacher(TEACHER.id, payload).subscribe();
-    const patchRequest = http.expectOne((req) => req.url.endsWith('/teachers/UpdateTeacher45'));
+    const patchRequest = http.expectOne((req) => req.url.endsWith('/teachers/UpdateTeacher/45'));
     expect(patchRequest.request.method).toBe('PATCH');
     expect(patchRequest.request.body).toEqual(payload);
     expect(patchRequest.request.body.status).toBe('on_leave');
