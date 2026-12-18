@@ -1,162 +1,139 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
-import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
-import { ButtonComponent } from '@shared/components/button/button.component';
-import { AdminDashboardService } from '@app/core/services/admin-dashboard.service';
-import { ToastService } from '@app/core/services/toast.service';
-import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import {
-  AdminDashboardAnnouncement,
-  AdminDashboardApproval,
-  AdminDashboardSummary,
-} from '@app/core/models/admin-dashboard.model';
+  ADMIN_DASHBOARD_MOCK,
+  DashboardAnnouncement,
+  DashboardComplaint,
+  DashboardStat,
+  FeeMonth,
+  FeeStatusItem,
+  FeeSummaryItem,
+  QuickAction,
+} from './admin-dashboard.mock';
+
+type ChartPeriod = 'Monthly' | 'Quarterly' | 'Yearly';
+
+interface StatView extends DashboardStat {
+  sparkline: string;
+}
+
+interface ChartMonthView extends FeeMonth {
+  collectedPct: number;
+  pendingPct: number;
+  collectedLabel: string;
+}
+
+interface DonutSegment {
+  tone: FeeStatusItem['tone'];
+  dashArray: string;
+  dashOffset: number;
+}
+
+const CHART_MAX_MILLIONS = 2;
+const SPARK_WIDTH = 80;
+const SPARK_HEIGHT = 28;
+const DONUT_RADIUS = 48;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+const DONUT_GAP = 2;
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, StatCardComponent, ButtonComponent],
+  imports: [RouterLink],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminDashboardComponent implements OnInit {
-  isLoading = false;
-  hasError = false;
-  errorMessage = '';
-  summary: AdminDashboardSummary | null = null;
-  statCards: StatCardData[] = [];
+export class AdminDashboardComponent {
+  // TODO: replace ADMIN_DASHBOARD_MOCK with AdminDashboardService data once the API is ready.
+  private readonly data = ADMIN_DASHBOARD_MOCK;
 
-  constructor(
-    private readonly dashboardService: AdminDashboardService,
-    private readonly toaster: ToastService,
-    private readonly cdr: ChangeDetectorRef,
-  ) {}
+  readonly adminName = this.data.adminName;
+  readonly greeting = this.getGreeting();
+  readonly periods: ChartPeriod[] = ['Monthly', 'Quarterly', 'Yearly'];
+  activePeriod: ChartPeriod = 'Monthly';
 
-  ngOnInit(): void {
-    this.loadSummary();
-  }
+  readonly stats: StatView[] = this.data.stats.map((stat) => ({
+    ...stat,
+    sparkline: this.buildSparkline(stat.trend),
+  }));
 
-  get pendingApprovals(): AdminDashboardApproval[] {
-    return this.summary?.pending_approvals ?? [];
-  }
+  readonly feeSummary: FeeSummaryItem[] = this.data.feeSummary;
 
-  get announcements(): AdminDashboardAnnouncement[] {
-    return this.summary?.announcements ?? [];
-  }
+  readonly chartTicks = [
+    { label: '2M', position: 100 },
+    { label: '1.5M', position: 75 },
+    { label: '1M', position: 50 },
+    { label: '0.5M', position: 25 },
+  ];
 
-  get latestAnnouncement(): AdminDashboardAnnouncement | null {
-    return this.announcements[0] ?? null;
-  }
+  readonly chartMonths: ChartMonthView[] = this.data.feeMonths.map((month) => ({
+    ...month,
+    collectedPct: (month.collected / CHART_MAX_MILLIONS) * 100,
+    pendingPct: (month.pending / CHART_MAX_MILLIONS) * 100,
+    collectedLabel: `${month.collected.toFixed(2)}M`,
+  }));
 
-  get olderAnnouncements(): AdminDashboardAnnouncement[] {
-    return this.announcements.slice(1);
-  }
+  readonly feeStatusMonth = this.data.feeStatusMonth;
+  readonly feeStatus: FeeStatusItem[] = this.data.feeStatus;
+  readonly donutRadius = DONUT_RADIUS;
+  readonly collectedPercent = this.getCollectedPercent();
+  readonly donutSegments: DonutSegment[] = this.buildDonutSegments();
 
-  loadSummary(): void {
-    this.isLoading = true;
-    this.hasError = false;
-    this.errorMessage = '';
-    this.cdr.markForCheck();
+  readonly complaints: DashboardComplaint[] = this.data.complaints;
+  readonly announcements: DashboardAnnouncement[] = this.data.announcements;
+  readonly quickActions: QuickAction[] = this.data.quickActions;
 
-    this.dashboardService.getSummary().subscribe({
-      next: (res) => {
-        this.isLoading = false;
-        this.summary = res.data;
-        this.statCards = this.buildStatCards(res.data);
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.hasError = true;
-        this.errorMessage = getHttpErrorMessage(err);
-        this.toaster.error(this.errorMessage);
-        this.cdr.markForCheck();
-      },
-    });
-  }
-
-  initials(name: string): string {
-    return name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('');
-  }
-
-  timeAgo(isoDate: string): string {
-    const then = new Date(isoDate).getTime();
-    const diffMs = Date.now() - then;
-    const minutes = Math.floor(diffMs / 60000);
-    if (minutes < 60) return `${Math.max(minutes, 1)}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
+  setPeriod(period: ChartPeriod): void {
+    this.activePeriod = period;
   }
 
   formatPkr(amount: number): string {
-    return `PKR ${amount.toLocaleString('en-PK')}`;
+    return `Rs ${amount.toLocaleString('en-PK')}`;
   }
 
-  private buildStatCards(data: AdminDashboardSummary): StatCardData[] {
-    return [
-      {
-        icon: '/svg/student.svg',
-        label: 'Total Students',
-        value: data.total_students,
-        variant: 'info',
-        trend: this.trendFromPercent(data.students_trend_percent),
-      },
-      {
-        icon: '/svg/teacher.svg',
-        label: 'Total Teachers',
-        value: data.total_teachers,
-        variant: 'info',
-        trend: this.trendFromPercent(data.teachers_trend_percent),
-      },
-      {
-        icon: '/svg/attendence.svg',
-        label: "Today's Attendance",
-        value: `${data.attendance_today_percent}%`,
-        variant: 'success',
-        ring: data.attendance_today_percent,
-      },
-      {
-        icon: '/svg/fees.svg',
-        label: 'Fees Collected (This Month)',
-        value: this.formatCompactPkr(data.fees_collected_this_month),
-        variant: 'warning',
-        trend: this.trendFromPercent(data.fees_trend_percent),
-        progress: {
-          percent: data.fees_month_target_percent,
-          caption: `${data.fees_month_target_percent}% of Monthly Target`,
-        },
-      },
-      {
-        icon: '/svg/complaint.svg',
-        label: 'Open Complaints',
-        value: data.open_complaints,
-        variant: 'danger',
-        accented: true,
-        urgencyLabel: `${data.new_complaints} new`,
-      },
-    ];
+  private getGreeting(): string {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
   }
 
-  private trendFromPercent(value: string): { direction: 'up' | 'down'; value: string } {
-    return {
-      direction: value.trim().startsWith('-') ? 'down' : 'up',
-      value,
-    };
+  private buildSparkline(values: number[]): string {
+    const min = Math.min(...values);
+    const range = Math.max(...values) - min || 1;
+    const step = SPARK_WIDTH / (values.length - 1);
+    return values
+      .map((value, index) => {
+        const x = (index * step).toFixed(1);
+        const y = (SPARK_HEIGHT - ((value - min) / range) * (SPARK_HEIGHT - 4) - 2).toFixed(1);
+        return `${x},${y}`;
+      })
+      .join(' ');
   }
 
-  private formatCompactPkr(amount: number): string {
-    if (amount >= 1000) {
-      return `PKR ${(amount / 1000).toFixed(0)}k`;
-    }
-    return this.formatPkr(amount);
+  private getTotalFees(): number {
+    return this.feeStatus.reduce((sum, item) => sum + item.amount, 0);
+  }
+
+  private getCollectedPercent(): number {
+    const paid = this.data.feeStatus.find((item) => item.tone === 'paid')?.amount ?? 0;
+    const total = this.data.feeStatus.reduce((sum, item) => sum + item.amount, 0);
+    return total ? Math.round((paid / total) * 100) : 0;
+  }
+
+  private buildDonutSegments(): DonutSegment[] {
+    const total = this.getTotalFees();
+    let offset = 0;
+    return this.data.feeStatus.map((item) => {
+      const length = total ? (item.amount / total) * DONUT_CIRCUMFERENCE : 0;
+      const segment: DonutSegment = {
+        tone: item.tone,
+        dashArray: `${Math.max(length - DONUT_GAP, 0)} ${DONUT_CIRCUMFERENCE}`,
+        dashOffset: -offset,
+      };
+      offset += length;
+      return segment;
+    });
   }
 }
