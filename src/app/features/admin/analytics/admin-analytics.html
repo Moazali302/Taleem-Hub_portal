@@ -1,0 +1,184 @@
+<main class="analytics">
+  <header class="analytics__header">
+    <div>
+      <h1>Fees Analytics</h1>
+      <p>{{ monthLabel() }} · collection, pending and overdue fees.</p>
+    </div>
+    <div class="analytics__actions">
+      <label class="analytics__month">
+        <span class="visually-hidden">Select analytics month</span>
+        <input type="month" [ngModel]="month()" (ngModelChange)="onMonthChange($event)"
+          [ngModelOptions]="{ standalone: true }" aria-label="Select analytics month" />
+      </label>
+      <button type="button" class="analytics__download"
+        [disabled]="isLoading() || isExporting() || fees().length === 0"
+        (click)="downloadReport()">
+        {{ isExporting() ? 'Preparing…' : 'Download Report' }}
+      </button>
+    </div>
+  </header>
+
+  <section class="analytics__stats" aria-label="Fee collection summary">
+    <article class="analytics__stat">
+      <p>Collected this month</p>
+      <strong>{{ isSummaryLoading() ? '…' : summary() ? formatPkr(summary()!.collected) : '—' }}</strong>
+      <div class="analytics__progress" aria-hidden="true">
+        <span [style.width.%]="collectionRate()"></span>
+      </div>
+      <small>Collection progress</small>
+    </article>
+    <article class="analytics__stat">
+      <p>Pending</p>
+      <strong class="analytics__stat-value--pending">
+        {{ isSummaryLoading() ? '…' : summary() ? formatPkr(summary()!.pending) : '—' }}
+      </strong>
+      <small>Outstanding balance</small>
+    </article>
+    <article class="analytics__stat">
+      <p>Overdue (late)</p>
+      <strong class="analytics__stat-value--overdue">
+        {{ isSummaryLoading() ? '…' : summary() ? summary()!.overdue_count : '—' }}
+      </strong>
+      <small>Students past due date</small>
+    </article>
+    <article class="analytics__stat">
+      <p>Collection rate</p>
+      <strong>{{ isSummaryLoading() ? '…' : summary() ? collectionRate() + '%' : '—' }}</strong>
+      <small>Target 90%</small>
+    </article>
+  </section>
+
+  @if (summaryError()) {
+    <p class="analytics__error" role="alert">
+      Unable to load summary: {{ summaryError() }}
+      <button type="button" (click)="loadSummary()">Retry</button>
+    </p>
+  }
+
+  <section class="analytics__charts">
+    <article class="analytics__card analytics__trend">
+      <header class="analytics__card-heading">
+        <h2>Collection trend</h2>
+        <p>Last 6 months · dashed = expected</p>
+      </header>
+      <div class="analytics__chart-wrap">
+        <svg class="analytics__line-chart" viewBox="0 0 480 196" role="img"
+          aria-label="Sample collection trend over the last six months">
+          <defs>
+            <linearGradient id="trend-fill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#172d6c" stop-opacity=".22" />
+              <stop offset="100%" stop-color="#172d6c" stop-opacity=".02" />
+            </linearGradient>
+          </defs>
+          <text x="0" y="52" class="analytics__axis-label">2M</text>
+          <text x="0" y="112" class="analytics__axis-label">1M</text>
+          <line x1="34" y1="48" x2="455" y2="48" class="analytics__gridline" />
+          <line x1="34" y1="108" x2="455" y2="108" class="analytics__gridline" />
+          <line x1="34" y1="160" x2="455" y2="160" class="analytics__gridline" />
+          <line x1="34" y1="24" x2="455" y2="24" class="analytics__expected" />
+          <path [attr.d]="trendArea()" fill="url(#trend-fill)" />
+          <polyline [attr.points]="trendLine()" class="analytics__trend-line" />
+          @for (point of trendPoints(); track point.label; let last = $last) {
+            <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4"
+              [class.analytics__point--current]="last" class="analytics__point" />
+            <text [attr.x]="point.x" y="183" text-anchor="middle" class="analytics__month-label">
+              {{ point.label }}
+            </text>
+          }
+        </svg>
+      </div>
+    </article>
+
+    <article class="analytics__card analytics__status">
+      <header class="analytics__card-heading">
+        <h2>Fee status</h2>
+      </header>
+      <div class="analytics__status-body">
+        <div class="analytics__donut" [style.background]="feeStatusGradient()" role="img"
+          [attr.aria-label]="'Paid ' + paidPercent() + ' percent'">
+          <div class="analytics__donut-hole">
+            <strong>{{ paidPercent() }}%</strong>
+          </div>
+        </div>
+        <ul class="analytics__legend">
+          @for (slice of feeStatusSlices(); track slice.tone) {
+            <li>
+              <span class="analytics__legend-key" [class]="'analytics__legend-key--' + slice.tone"></span>
+              <span>{{ slice.label }} · {{ slice.percent }}%</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </article>
+  </section>
+
+  <section class="analytics__bottom">
+    <article class="analytics__card analytics__classes">
+      <header class="analytics__card-heading">
+        <h2>Collection by class</h2>
+      </header>
+      <div class="analytics__class-list">
+        @for (item of classCollection(); track item.name) {
+          <div class="analytics__class-item">
+            <div class="analytics__class-label">
+              <span>{{ item.name }}</span><strong>{{ item.percent }}%</strong>
+            </div>
+            <div class="analytics__class-track">
+              <span [style.width.%]="item.percent"
+                [class.analytics__class-fill--low]="item.percent < 60"></span>
+            </div>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article class="analytics__card analytics__pending">
+      <header class="analytics__card-heading">
+        <h2>Pending fees</h2>
+      </header>
+      @if (isLoading()) {
+        <div class="analytics__table-state" role="status">Loading fee records…</div>
+      } @else if (feesError()) {
+        <div class="analytics__table-state analytics__table-state--error" role="alert">
+          {{ feesError() }}
+          <button type="button" (click)="loadFees()">Retry</button>
+        </div>
+      } @else if (pendingFees().length === 0) {
+        <div class="analytics__table-state" role="status">No pending fees for this month.</div>
+      } @else {
+        <div class="analytics__table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Class</th>
+                <th scope="col">Due date</th>
+                <th scope="col">Pending</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="visually-hidden">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (fee of pendingFees(); track fee.id) {
+                <tr>
+                  <td class="analytics__student-name">{{ fee.studentName }}</td>
+                  <td>{{ fee.className }}</td>
+                  <td>{{ formatDueDate(fee.dueDate) }}</td>
+                  <td>{{ formatPkr(balance(fee)) }}</td>
+                  <td><span class="analytics__due" [class]="statusClass(fee)">{{ dueStatus(fee) }}</span></td>
+                  <td>
+                    <button type="button" class="analytics__collect"
+                      [disabled]="collectingFeeId() !== null"
+                      (click)="collectFee(fee)">
+                      {{ collectingFeeId() === fee.id ? 'Saving…' : 'Collect' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  </section>
+</main>

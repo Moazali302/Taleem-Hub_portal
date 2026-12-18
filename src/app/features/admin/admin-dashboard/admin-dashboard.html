@@ -1,139 +1,207 @@
 <main class="dashboard">
-  <h1 class="dashboard__title">
-    <img src="/svg/sidnav-dashboard.svg" alt="" class="dashboard__title-icon" aria-hidden="true" />
-    Dashboard
-  </h1>
-
-  @if (isLoading) {
-    <div class="dashboard__state" role="status">
-      <p>Loading dashboard…</p>
+  <header class="dashboard__head">
+    <div>
+      <h1 class="dashboard__greeting">{{ greeting }}, {{ adminName }}</h1>
+      <p class="dashboard__subtitle">Here is how your school is doing today.</p>
     </div>
-  } @else if (hasError) {
-    <div class="dashboard__state dashboard__state--error" role="alert">
-      <p>{{ errorMessage }}</p>
-      <app-button variant="outline" size="sm" (click)="loadSummary()">Try again</app-button>
+    <div class="dashboard__actions">
+      <a class="btn btn--outline" routerLink="/admin/announcements">+ New Announcement</a>
+      <a class="btn btn--primary" routerLink="/admin/students">+ Add Student</a>
     </div>
-  } @else if (!summary) {
-    <div class="dashboard__state" role="status">
-      <p>No dashboard data yet.</p>
-    </div>
-  } @else {
-    <section class="dashboard__stats">
-      @for (card of statCards; track card.label) {
-        <app-stat-card [data]="card" />
-      }
-    </section>
+  </header>
 
-    <section class="dashboard__row">
-      <div class="dashboard-card">
-        <div class="dashboard-card__header-row">
-          <p class="dashboard-card__header">
-            <img src="/svg/clipboard-list.svg" alt="" class="dashboard-card__header-icon" aria-hidden="true" />
-            Pending Approvals
-          </p>
-          <span class="badge">{{ pendingApprovals.length }} Total</span>
-        </div>
-
-        @if (pendingApprovals.length === 0) {
-          <p class="dashboard__empty">No pending approvals.</p>
-        } @else {
-          <ul class="approval-list">
-            @for (item of pendingApprovals; track item.id) {
-              <li class="approval-list__item">
-                <span class="approval-list__avatar">{{ initials(item.requester_name) }}</span>
-                <div class="approval-list__info">
-                  <p class="approval-list__name">{{ item.requester_name }}</p>
-                  <p class="approval-list__meta">{{ item.request_type }} • {{ timeAgo(item.created_at) }}</p>
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-
-      <div class="dashboard-card">
-        <div class="dashboard-card__header-row">
-          <p class="dashboard-card__header">
-            <img src="/svg/speakerphone.svg" alt="" class="dashboard-card__header-icon" aria-hidden="true" />
-            Announcements
-          </p>
-        </div>
-
-        @if (!latestAnnouncement) {
-          <p class="dashboard__empty">No announcements yet.</p>
-        } @else {
-          <span class="tag">Latest</span>
-          <p class="dashboard-card__sub-value">{{ latestAnnouncement.title }}</p>
-          <p class="dashboard-card__description">{{ latestAnnouncement.body }}</p>
-
-          @if (olderAnnouncements.length > 0) {
-            <ul class="announcement-list">
-              @for (item of olderAnnouncements; track item.id) {
-                <li class="announcement-list__item">
-                  <span class="announcement-list__dot"></span>
-                  <div>
-                    <p class="announcement-list__title">{{ item.title }}</p>
-                    <p class="announcement-list__subtitle">{{ item.body }}</p>
-                  </div>
-                </li>
+  <section class="stats">
+    @for (stat of stats; track stat.id) {
+      <article class="stat-card">
+        <div class="stat-card__top">
+          <span class="stat-card__icon" [class]="'stat-card__icon--' + stat.tone" aria-hidden="true">
+            @switch (stat.icon) {
+              @case ('students') {
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6" /></svg>
               }
-            </ul>
+              @case ('teachers') {
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+              }
+              @case ('announcements') {
+                <svg viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10H4z" /><path d="M17 9a4 4 0 0 1 0 6" /></svg>
+              }
+              @case ('complaints') {
+                <svg viewBox="0 0 24 24"><path d="M12 4 2.5 20h19L12 4z" /><path d="M12 10v4M12 17v.01" /></svg>
+              }
+            }
+          </span>
+          <svg class="stat-card__spark" [class]="'stat-card__spark--' + stat.tone" viewBox="0 0 80 28" preserveAspectRatio="none" aria-hidden="true">
+            <polyline [attr.points]="stat.sparkline" />
+          </svg>
+        </div>
+        <p class="stat-card__label">{{ stat.label }}</p>
+        <p class="stat-card__value">{{ stat.value }}</p>
+        <p class="stat-card__footer">
+          @if (stat.footerHighlight) {
+            <span [class]="'tone tone--' + stat.footerHighlightTone">{{ stat.footerHighlight }}</span>
+            @if (stat.footerRest) {
+              · {{ stat.footerRest }}
+            }
+          } @else {
+            {{ stat.footerRest }}
           }
+        </p>
+      </article>
+    }
+  </section>
+
+  <section class="dashboard__row dashboard__row--analytics">
+    <div class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">Fees &amp; Revenue Analytics</h2>
+          <p class="card__subtitle">Collected vs pending, last 6 months</p>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Chart period">
+          @for (period of periods; track period) {
+            <button
+              type="button"
+              role="tab"
+              class="segmented__item"
+              [class.segmented__item--active]="activePeriod === period"
+              [attr.aria-selected]="activePeriod === period"
+              (click)="setPeriod(period)"
+            >
+              {{ period }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="summary">
+        @for (item of feeSummary; track item.label) {
+          <div class="summary__item">
+            <p class="summary__label">{{ item.label }}</p>
+            <p [class]="'summary__value summary__value--' + item.tone">{{ item.value }}</p>
+          </div>
         }
-
-        <a class="btn btn--block" routerLink="/admin/announcements">Manage Announcements</a>
       </div>
 
-      <div class="dashboard-card">
-        <p class="dashboard-card__header">
-          <img src="/svg/bolt.svg" alt="" class="dashboard-card__header-icon" aria-hidden="true" />
-          Quick Actions
-        </p>
-        <a class="quick-action" routerLink="/admin/students">
-          <img src="/svg/user-plus.svg" alt="" class="quick-action__icon" aria-hidden="true" />
-          <span>Add Student</span>
-          <img src="/svg/chevron-right.svg" alt="" class="quick-action__arrow" aria-hidden="true" />
-        </a>
-        <a class="quick-action" routerLink="/admin/teachers">
-          <img src="/svg/users-plus.svg" alt="" class="quick-action__icon" aria-hidden="true" />
-          <span>Add Teacher</span>
-          <img src="/svg/chevron-right.svg" alt="" class="quick-action__arrow" aria-hidden="true" />
-        </a>
-        <a class="quick-action" routerLink="/admin/announcements">
-          <img src="/svg/speakerphone.svg" alt="" class="quick-action__icon" aria-hidden="true" />
-          <span>Add Announcement</span>
-          <img src="/svg/chevron-right.svg" alt="" class="quick-action__arrow" aria-hidden="true" />
-        </a>
-        <a class="quick-action" routerLink="/admin/exams">
-          <img src="/svg/calendar-plus.svg" alt="" class="quick-action__icon" aria-hidden="true" />
-          <span>Schedule Exam</span>
-          <img src="/svg/chevron-right.svg" alt="" class="quick-action__arrow" aria-hidden="true" />
-        </a>
-      </div>
-    </section>
+      <div class="chart">
+        <div class="chart__grid" aria-hidden="true">
+          @for (tick of chartTicks; track tick.label) {
+            <div class="chart__tick" [style.bottom.%]="tick.position">
+              <span class="chart__tick-label">{{ tick.label }}</span>
+            </div>
+          }
+        </div>
 
-    <section class="dashboard__row dashboard__row--two">
-      <div class="dashboard-card">
-        <p class="dashboard-card__header">
-          <img src="/svg/building-bank.svg" alt="" class="dashboard-card__header-icon" aria-hidden="true" />
-          Total Collections
-          <span class="dashboard-card__header-value">{{ formatPkr(summary.fees_collected_this_month) }}</span>
-        </p>
-        <div class="dashboard-card__chips">
-          <a routerLink="/admin/fees" class="chip chip--neutral">View Details</a>
+        <div class="chart__columns">
+          @for (month of chartMonths; track month.label) {
+            <div class="chart__col" [class.chart__col--active]="month.active">
+              @if (month.active) {
+                <span class="chart__tooltip">Rs {{ month.collectedLabel }}</span>
+              }
+              <div class="chart__bars">
+                <span class="chart__bar chart__bar--collected" [style.height.%]="month.collectedPct"></span>
+                <span class="chart__bar chart__bar--pending" [style.height.%]="month.pendingPct"></span>
+              </div>
+              <span class="chart__month" [class.chart__month--active]="month.active">{{ month.label }}</span>
+              <span class="chart__rate">{{ month.collectionRate }}%</span>
+            </div>
+          }
         </div>
       </div>
 
-      <div class="dashboard-card">
-        <p class="dashboard-card__header">
-          <img src="/svg/calendar.svg" alt="" class="dashboard-card__header-icon" aria-hidden="true" />
-          Exam Schedule
-          <span class="dashboard-card__header-value">{{ summary.upcoming_exams_count }} Upcoming</span>
-        </p>
-        <div class="dashboard-card__chips">
-          <a class="chip chip--neutral" routerLink="/admin/exams">View All</a>
+      <div class="chart__footer">
+        <ul class="legend">
+          <li class="legend__item"><span class="legend__dot legend__dot--collected"></span>Collected</li>
+          <li class="legend__item"><span class="legend__dot legend__dot--pending"></span>Pending</li>
+          <li class="legend__item">% = collection rate</li>
+        </ul>
+        <a class="link" routerLink="/admin/analytics">Open full analytics →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title">Fee status · {{ feeStatusMonth }}</h2>
+
+      <div class="donut">
+        <svg class="donut__svg" viewBox="0 0 120 120" aria-hidden="true">
+          @for (segment of donutSegments; track segment.tone) {
+            <circle
+              [class]="'donut__segment donut__segment--' + segment.tone"
+              cx="60"
+              cy="60"
+              [attr.r]="donutRadius"
+              [attr.stroke-dasharray]="segment.dashArray"
+              [attr.stroke-dashoffset]="segment.dashOffset"
+            />
+          }
+        </svg>
+        <div class="donut__center">
+          <p class="donut__percent">{{ collectedPercent }}%</p>
+          <p class="donut__caption">collected</p>
         </div>
       </div>
-    </section>
-  }
+
+      <ul class="fee-legend">
+        @for (item of feeStatus; track item.tone) {
+          <li class="fee-legend__item">
+            <span class="fee-legend__label">
+              <span [class]="'fee-legend__dot fee-legend__dot--' + item.tone"></span>{{ item.label }}
+            </span>
+            <span class="fee-legend__amount">{{ formatPkr(item.amount) }}</span>
+          </li>
+        }
+      </ul>
+
+      <a class="btn btn--primary btn--block" routerLink="/admin/fees">Collect fees</a>
+    </div>
+  </section>
+
+  <section class="dashboard__row dashboard__row--bottom">
+    <div class="card">
+      <div class="card__head card__head--center">
+        <h2 class="card__title card__title--sm">Recent complaints</h2>
+        <a class="link link--sm" routerLink="/admin/complaints">View all</a>
+      </div>
+      <ul class="list">
+        @for (item of complaints; track item.id) {
+          <li class="list__item">
+            <div class="list__info">
+              <p class="list__title">{{ item.title }}</p>
+              <p class="list__meta">{{ item.meta }}</p>
+            </div>
+            <span [class]="'pill pill--' + item.priority.toLowerCase()">{{ item.priority }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card__head card__head--center">
+        <h2 class="card__title card__title--sm">Announcements</h2>
+        <a class="link link--sm" routerLink="/admin/announcements">View all</a>
+      </div>
+      <ul class="list">
+        @for (item of announcements; track item.id) {
+          <li class="list__item">
+            <div class="list__info">
+              <p class="list__title">{{ item.title }}</p>
+              <p class="list__meta">{{ item.meta }}</p>
+            </div>
+            <span [class]="'pill pill--' + item.status.toLowerCase()">{{ item.status }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 class="card__title card__title--sm">Quick actions</h2>
+      <div class="quick-actions">
+        @for (action of quickActions; track action.label) {
+          <a class="quick-actions__item" [routerLink]="action.route">
+            <img class="quick-actions__icon" [src]="action.icon" alt="" aria-hidden="true" />
+            <span class="quick-actions__label">{{ action.label }}</span>
+          </a>
+        }
+      </div>
+    </div>
+  </section>
 </main>

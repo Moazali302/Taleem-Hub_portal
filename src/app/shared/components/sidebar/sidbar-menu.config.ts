@@ -34,6 +34,8 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
       { label: 'Fees', icon: '/svg/fees.svg', route: 'fees' },
       { label: 'Exams', icon: '/svg/exams.svg', route: 'exams' },
       { label: 'Attendance', icon: '/svg/attendence.svg', route: 'attendance' },
+      { label: 'Schedule', icon: '/svg/class-schedule.svg', route: 'schedule' },
+      { label: 'Analytics', icon: '/svg/analytics.svg', route: 'analytics' },
       { label: 'Announcements', icon: '/svg/announcement.svg', route: 'announcements' },
       { label: 'Complaints', icon: '/svg/complaint.svg', route: 'complaints' },
       { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },
