@@ -1,0 +1,87 @@
+<main class="classes" [attr.aria-busy]="isLoading()">
+  <header class="classes__head">
+    <h1 class="classes__title">Classes</h1>
+    <p class="classes__subtitle">Your assigned classes and weekly teaching schedule.</p>
+  </header>
+
+  @if (isLoading()) {
+    <p class="state" role="status">Loading your classes…</p>
+  } @else if (errorMessage()) {
+    <div class="state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn btn--outline" (click)="loadClasses()">Try again</button>
+    </div>
+  } @else if (!classes().length) {
+    <p class="state" role="status">No classes have been assigned to you yet.</p>
+  } @else {
+    <section class="classes__grid" aria-label="Assigned classes">
+      @for (item of classes(); track item.classId) {
+        <article class="class-card">
+          <div class="class-card__head">
+            <div class="class-card__info">
+              <h2 class="class-card__name">{{ item.label }}</h2>
+              <p class="class-card__meta">{{ item.subjects }}</p>
+            </div>
+            @if (item.startsOn) {
+              <span class="class-card__badge">Starts {{ item.startsOn | date: 'd MMM y' }}</span>
+            } @else {
+              <span class="class-card__badge">{{ item.nextLabel }}</span>
+            }
+          </div>
+
+          <!-- TODO: bind students count, attendance and average marks once teacher APIs expose them. -->
+          <dl class="class-card__stats">
+            <div>
+              <dt>Attendance</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>Avg marks</dt>
+              <dd>—</dd>
+            </div>
+          </dl>
+
+          <div class="class-card__actions">
+            <a class="btn btn--primary" routerLink="/teacher/attendance">Open register</a>
+            <a class="btn btn--outline" routerLink="/teacher/students">View students</a>
+          </div>
+        </article>
+      }
+    </section>
+
+    <section class="schedule" aria-labelledby="weekly-schedule-title">
+      <h2 id="weekly-schedule-title" class="schedule__title">My weekly schedule</h2>
+      <div class="schedule__scroll" role="region" aria-labelledby="weekly-schedule-title" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              @for (day of days; track day) {
+                <th scope="col">{{ dayLabels[day] }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of weeklyRows(); track row.key) {
+              <tr>
+                <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+                @for (day of days; track day) {
+                  <td>
+                    @for (entry of row.cells[day]; track entry.key) {
+                      <div class="schedule__entry" [attr.data-tone]="entry.tone">
+                        <strong>{{ entry.label }}</strong>
+                        <span>{{ entry.subject }}</span>
+                      </div>
+                    } @empty {
+                      <span class="schedule__free">—</span>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>
