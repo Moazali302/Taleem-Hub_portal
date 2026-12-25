@@ -1,0 +1,22 @@
+// Sidebar is position:fixed (see sidebar.scss), so the main column is offset by its width.
+.teacher-layout__main {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  margin-left: 260px; // = sidebar width
+  background: #f5f6fa;
+}
+
+// Header stays visible while page content scrolls underneath it.
+:host ::ng-deep app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+  border-bottom: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+
+.teacher-layout__content {
+  flex: 1;
+}

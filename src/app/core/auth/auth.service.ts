@@ -146,6 +146,10 @@ export class AuthService {
     return this.tokenService.getRole();
   }
 
+  getUserId(): number | null {
+    return this.tokenService.getUserId();
+  }
+
   getDashboardRoute(role: Role): string[] {
     return [ROLE_REDIRECTS[role] ?? '/auth/login'];
   }

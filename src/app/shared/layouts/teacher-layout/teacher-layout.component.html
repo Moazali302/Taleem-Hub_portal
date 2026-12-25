@@ -1,0 +1,17 @@
+<app-sidebar />
+
+<div class="teacher-layout__main">
+  <app-header
+    [showSearch]="true"
+    searchPlaceholder="Search students, classes, records..."
+    [currentUser]="currentUser"
+    [languages]="languages"
+    [activeLanguage]="activeLanguage"
+    (searchChange)="onSearch($event)"
+    (languageChange)="onLanguageChange($event)"
+  />
+
+  <div class="teacher-layout__content">
+    <router-outlet />
+  </div>
+</div>

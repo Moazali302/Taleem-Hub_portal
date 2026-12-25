@@ -48,13 +48,14 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
     items: [
       { label: 'Dashboard', icon: '/svg/sidnav-dashboard.svg', route: 'dashboard' },
       { label: 'Students', icon: '/svg/students.svg', route: 'students' },
-      { label: 'Classes', icon: '/svg/class.svg', route: 'classes' },
-      { label: 'Attendance', icon: '/svg/attendance.svg', route: 'attendance' },
-      { label: 'Exams', icon: '/svg/exam.svg', route: 'exams' },
+      { label: 'Classes', icon: '/svg/class-schedule.svg', route: 'classes' },
+      { label: 'Attendance', icon: '/svg/attendence.svg', route: 'attendance' },
+      { label: 'Exams', icon: '/svg/exams.svg', route: 'exams' },
       { label: 'Announcements', icon: '/svg/announcement.svg', route: 'announcements' },
-      { label: 'Leaves', icon: '/svg/leave.svg', route: 'leaves' },
-      { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },
+      { label: 'Leaves', icon: '/svg/calendar.svg', route: 'leaves' },
+      { label: 'Settings', icon: '/svg/setting.svg', route: 'settings' },
     ],
+    footerAction: { label: 'Mark My Attendance', icon: '/svg/attendence.svg', route: 'attendance' },
   },
 
   // NOTE: app.routes.ts currently mounts the student portal at path 'parent'

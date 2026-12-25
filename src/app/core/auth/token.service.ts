@@ -76,6 +76,13 @@ export class TokenService {
   getRole(): string | null {
     return this.getDecodedToken()?.role ?? null;
   }
+
+  /** Numeric users.id from the JWT `sub` claim (for teachers this is also their teacherId). */
+  getUserId(): number | null {
+    const id = Number(this.getDecodedToken()?.sub);
+    return Number.isInteger(id) && id > 0 ? id : null;
+  }
+
    getSchoolId(): string | null {
     return this.getDecodedToken()?.schoolId ?? null;
   }
