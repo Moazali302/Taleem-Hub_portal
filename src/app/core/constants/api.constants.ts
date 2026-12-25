@@ -67,6 +67,12 @@ export const API = {
     LOCK: (id: string) => `/results/LockExamResults/${id}`,
     UNLOCK: (id: string) => `/results/UnlockExamResults/${id}`
   },
+  SCHEDULES: {
+    LIST: '/schedules',
+    CREATE: '/schedules',
+    GET: (id: string) => `/schedules/${encodeURIComponent(id)}`,
+    UPDATE: (id: string) => `/schedules/${encodeURIComponent(id)}`
+  },
   COMPLAINTS: {
     LIST: '/complaints/GetAllAdminComplaints',
     CREATE: '/complaints/CreateAdminComplaint',

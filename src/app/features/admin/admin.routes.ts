@@ -10,6 +10,9 @@ import { AdminAttendanceComponent } from './attendance/admin-attendance';
 import { AdminAnnouncementsComponent } from './announcements/admin-announcements';
 import { AdminComplaintsComponent } from './complaints/admin-complaints';
 import { RaiseComplaintComponent } from './complaints/raise-complaint';
+import { ScheduleListingComponent } from './schedules/schedule-listing/schedule-listing';
+import { ScheduleFormComponent } from './schedules/schedule-form/schedule-form';
+import { ScheduleViewComponent } from './schedules/schedule-view/schedule-view';
 
 export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -21,6 +24,10 @@ export const adminRoutes: Routes = [
   { path: 'fees', component: AdminFeesComponent },
   { path: 'analytics', component: AdminAnalyticsComponent },
   { path: 'attendance', component: AdminAttendanceComponent },
+  { path: 'schedule/create', component: ScheduleFormComponent },
+  { path: 'schedule/:id/edit', component: ScheduleFormComponent },
+  { path: 'schedule/:id', component: ScheduleViewComponent },
+  { path: 'schedule', component: ScheduleListingComponent },
   { path: 'announcements', component: AdminAnnouncementsComponent },
   { path: 'complaints/raise', component: RaiseComplaintComponent },
   { path: 'complaints', component: AdminComplaintsComponent },

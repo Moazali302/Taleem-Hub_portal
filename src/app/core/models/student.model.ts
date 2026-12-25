@@ -7,6 +7,7 @@ export interface StudentClassOption {
   id: string;
   name: string;
   section?: string;
+  subjects?: string[];
 }
 
 export interface StudentStatusOption {

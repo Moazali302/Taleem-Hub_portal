@@ -110,7 +110,9 @@ export class AdminStudentsService {
             );
           }
 
-          return { id, name, ...(section ? { section } : {}) };
+          const subjects = stringArray(row['subjects']);
+
+          return { id, name, ...(section ? { section } : {}), ...(subjects ? { subjects } : {}) };
         });
       }),
     );
@@ -165,6 +167,10 @@ function classRowsFrom(value: unknown): Record<string, unknown>[] | null {
 
 function nonEmptyString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function stringArray(value: unknown): string[] | undefined {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
