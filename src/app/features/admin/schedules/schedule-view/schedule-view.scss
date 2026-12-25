@@ -1,0 +1,193 @@
+$navy: #17306f;
+$navy-dark: #0c1c4d;
+$muted: #6b7694;
+$border: #e2e7f1;
+
+:host {
+  display: block;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.schedule-view {
+  display: flex;
+  min-height: calc(100vh - 64px);
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 32px 36px;
+  background: #f3f5fa;
+  color: $navy-dark;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 3px;
+
+    h1 {
+      margin: 0;
+      color: #172443;
+      font-family: 'Manrope', 'Inter', sans-serif;
+      font-size: 25px;
+      font-weight: 750;
+      letter-spacing: -0.035em;
+    }
+
+    p:last-child {
+      margin: 3px 0 0;
+      color: $muted;
+      font-size: 12px;
+    }
+  }
+
+  &__breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 5px;
+    color: $muted;
+    font-size: 11px;
+
+    a {
+      color: $navy;
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__card {
+    padding: 18px 19px;
+    border: 1px solid #e8ebf2;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgb(15 31 69 / 3%);
+
+    h2 {
+      margin: 0 0 14px;
+      color: #1d2b4d;
+      font-family: 'Manrope', 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 750;
+    }
+  }
+
+  &__meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+    margin: 0;
+
+    dt {
+      color: $muted;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 3px 0 0;
+      color: #263656;
+      font-size: 13px;
+      font-weight: 600;
+    }
+  }
+
+  &__button {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 15px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: #fff;
+    color: #3e4d6c;
+    font: 650 11px 'Inter', sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 130ms ease, border-color 130ms ease;
+
+    &:hover {
+      border-color: #c4cddd;
+      background: #f9faff;
+    }
+
+    &:focus-visible {
+      outline: 3px solid rgb(23 48 111 / 24%);
+      outline-offset: 2px;
+    }
+
+    &--primary {
+      border-color: $navy;
+      background: $navy;
+      color: #fff;
+
+      &:hover {
+        border-color: $navy-dark;
+        background: $navy-dark;
+      }
+    }
+  }
+
+  &__state {
+    display: flex;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: $muted;
+    font-size: 12px;
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
+
+    &--error {
+      color: #b42318;
+    }
+  }
+
+  &__state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+  }
+
+  &__spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #dfe5f1;
+    border-top-color: $navy;
+    border-radius: 50%;
+    animation: schedule-view-spin 750ms linear infinite;
+  }
+}
+
+@keyframes schedule-view-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .schedule-view {
+    padding: 20px 16px 28px;
+  }
+
+  .schedule-view__card {
+    padding: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-view__spinner {
+    animation: none;
+  }
+}

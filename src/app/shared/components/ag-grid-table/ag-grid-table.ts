@@ -1,7 +1,14 @@
 import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AgGridAngular } from 'ag-grid-angular';
-import { ColDef, GridApi, GridReadyEvent, RowClickedEvent, SelectionChangedEvent } from 'ag-grid-community';
+import {
+  ColDef,
+  GridApi,
+  GridReadyEvent,
+  RowClickedEvent,
+  SelectionChangedEvent,
+  SortChangedEvent,
+} from 'ag-grid-community';
 
 /** Row height used by the compact super-admin listings (Subscriptions, Announcements, ...). */
 export const COMPACT_ROW_HEIGHT = 52;
@@ -34,6 +41,8 @@ export class AgGridTableComponent<T = any> implements OnChanges {
   @Output() rowClickedEvent = new EventEmitter<T>();
   @Output() selectionChangedEvent = new EventEmitter<SelectionChangedEvent<T>>();
   @Output() gridReadyEvent = new EventEmitter<{ api: GridApi<T>; tabId: string }>();
+  /** Lets a parent drive server-side sorting from the column headers. */
+  @Output() sortChangedEvent = new EventEmitter<SortChangedEvent<T>>();
 
   defaultColDef: ColDef = {
     flex: 1,
@@ -91,5 +100,9 @@ export class AgGridTableComponent<T = any> implements OnChanges {
 
   onSelectionChanged(event: SelectionChangedEvent<T>): void {
     this.selectionChangedEvent.emit(event);
+  }
+
+  onSortChanged(event: SortChangedEvent<T>): void {
+    this.sortChangedEvent.emit(event);
   }
 }

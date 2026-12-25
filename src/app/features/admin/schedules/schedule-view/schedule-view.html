@@ -1,0 +1,64 @@
+<main class="schedule-view">
+  <header class="schedule-view__header">
+    <div>
+      <p class="schedule-view__breadcrumb">
+        <a routerLink="/admin/schedule">Schedules</a>
+        <span aria-hidden="true">›</span>
+        View schedule
+      </p>
+      <h1>{{ classTitle() ? 'Class ' + classTitle() + ' Schedule' : 'Class Schedule' }}</h1>
+      <p>Weekly timetable grouped by day.</p>
+    </div>
+
+    @if (schedule()) {
+      <a class="schedule-view__button schedule-view__button--primary" [routerLink]="['/admin/schedule', scheduleId, 'edit']">
+        Edit schedule
+      </a>
+    }
+  </header>
+
+  @if (isLoading()) {
+    <section class="schedule-view__card schedule-view__state" role="status">
+      <span class="schedule-view__spinner" aria-hidden="true"></span>
+      <p>Loading schedule…</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="schedule-view__card schedule-view__state schedule-view__state--error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <div class="schedule-view__state-actions">
+        <button type="button" class="schedule-view__button" (click)="loadSchedule()">Try again</button>
+        <a class="schedule-view__button" routerLink="/admin/schedule">Back to schedules</a>
+      </div>
+    </section>
+  } @else if (schedule(); as schedule) {
+    <section class="schedule-view__card">
+      <dl class="schedule-view__meta">
+        <div>
+          <dt>Class</dt>
+          <dd>{{ classTitle() }}</dd>
+        </div>
+        <div>
+          <dt>Effective from</dt>
+          <dd>{{ schedule.effectiveFrom | date: 'dd MMM yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Days</dt>
+          <dd>{{ dayRange() }}</dd>
+        </div>
+        <div>
+          <dt>Periods</dt>
+          <dd>{{ periodCount() }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>{{ schedule.updatedAt | date: 'dd MMM yyyy, hh:mm a' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="schedule-view__card" aria-labelledby="schedule-view-timetable">
+      <h2 id="schedule-view-timetable">Weekly timetable · {{ classTitle() }}</h2>
+      <app-schedule-timetable [days]="schedule.days" emptyMessage="This schedule has no periods." />
+    </section>
+  }
+</main>
