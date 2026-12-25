@@ -1,0 +1,340 @@
+<main class="schedule-form">
+  <header class="schedule-form__header">
+    <p class="schedule-form__breadcrumb">
+      <a routerLink="/admin/schedule">Schedules</a>
+      <span aria-hidden="true">›</span>
+      {{ isEdit ? 'Edit schedule' : 'Create schedule' }}
+    </p>
+    <h1>{{ isEdit ? 'Edit Class Schedule' : 'Create Class Schedule' }}</h1>
+    <p>Build one weekly timetable for a class. Apply it to all days or only selected days.</p>
+  </header>
+
+  @if (isLoading()) {
+    <section class="schedule-form__card schedule-form__state" role="status">
+      <span class="schedule-form__spinner" aria-hidden="true"></span>
+      <p>Loading schedule…</p>
+    </section>
+  } @else if (loadError()) {
+    <section class="schedule-form__card schedule-form__state schedule-form__state--error" role="alert">
+      <p>{{ loadError() }}</p>
+      <a class="schedule-form__button schedule-form__button--secondary" routerLink="/admin/schedule">
+        Back to schedules
+      </a>
+    </section>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset class="schedule-form__fieldset" [disabled]="isSaving()">
+        <legend class="sr-only">Class schedule</legend>
+
+        <section class="schedule-form__card" aria-labelledby="schedule-class-heading">
+          <h2 id="schedule-class-heading" class="sr-only">Class and days</h2>
+
+          @if (optionsError()) {
+            <p class="schedule-form__alert schedule-form__alert--error" role="alert">{{ optionsError() }}</p>
+          }
+
+          <div class="schedule-form__grid">
+            <div class="schedule-form__field">
+              <label for="schedule-class">Class <span aria-hidden="true">*</span></label>
+              @if (isEdit) {
+                <input id="schedule-class" type="text" formControlName="className" />
+              } @else {
+                <select
+                  id="schedule-class"
+                  formControlName="className"
+                  [attr.aria-invalid]="showError(form.controls.className)"
+                  aria-describedby="schedule-class-error"
+                >
+                  <option value="" disabled>Select class</option>
+                  @for (name of classNames(); track name) {
+                    <option [value]="name">{{ name }}</option>
+                  }
+                </select>
+              }
+              @if (showError(form.controls.className)) {
+                <small id="schedule-class-error" class="schedule-form__error">Select a class.</small>
+              }
+            </div>
+
+            <div class="schedule-form__field">
+              <label for="schedule-section">Section <span aria-hidden="true">*</span></label>
+              @if (isEdit) {
+                <input id="schedule-section" type="text" formControlName="section" />
+              } @else {
+                <select
+                  id="schedule-section"
+                  formControlName="section"
+                  [attr.aria-invalid]="showError(form.controls.section)"
+                  aria-describedby="schedule-section-error"
+                >
+                  <option value="" disabled>
+                    {{ form.controls.className.value && !sectionOptions().length ? 'No sections' : 'Select section' }}
+                  </option>
+                  @for (section of sectionOptions(); track section) {
+                    <option [value]="section">{{ section }}</option>
+                  }
+                </select>
+              }
+              @if (showError(form.controls.section)) {
+                <small id="schedule-section-error" class="schedule-form__error">Select a section.</small>
+              }
+            </div>
+
+            <div class="schedule-form__field">
+              <label for="schedule-effective-from">Effective from <span aria-hidden="true">*</span></label>
+              <input
+                id="schedule-effective-from"
+                type="date"
+                formControlName="effectiveFrom"
+                [attr.aria-invalid]="showError(form.controls.effectiveFrom)"
+                aria-describedby="schedule-effective-from-hint"
+              />
+              @if (showError(form.controls.effectiveFrom)) {
+                <small id="schedule-effective-from-hint" class="schedule-form__error">Select the date this schedule starts.</small>
+              } @else if (isEdit) {
+                <small id="schedule-effective-from-hint" class="schedule-form__hint">
+                  To change the class or start date, create a new schedule.
+                </small>
+              } @else {
+                <small id="schedule-effective-from-hint" class="schedule-form__hint">
+                  A newer date for the same class replaces its previous schedule.
+                </small>
+              }
+            </div>
+
+            <div class="schedule-form__field">
+              <span class="schedule-form__label" id="schedule-mode-label">Periods</span>
+              <div class="schedule-form__segmented" role="group" aria-labelledby="schedule-mode-label">
+                <button
+                  type="button"
+                  [class.is-active]="mode() === 'ALL_DAYS'"
+                  [attr.aria-pressed]="mode() === 'ALL_DAYS'"
+                  (click)="setMode('ALL_DAYS')"
+                >
+                  Same for all days
+                </button>
+                <button
+                  type="button"
+                  [class.is-active]="mode() === 'PER_DAY'"
+                  [attr.aria-pressed]="mode() === 'PER_DAY'"
+                  (click)="setMode('PER_DAY')"
+                >
+                  Different per day
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="schedule-form__days">
+            <div>
+              <span class="schedule-form__label" id="schedule-days-label">Days this schedule applies to</span>
+              <div class="schedule-form__day-chips" role="group" aria-labelledby="schedule-days-label">
+                @for (day of days; track day) {
+                  <button
+                    type="button"
+                    class="schedule-form__chip"
+                    [class.is-active]="isDaySelected(day)"
+                    [attr.aria-pressed]="isDaySelected(day)"
+                    (click)="toggleDay(day)"
+                  >
+                    {{ dayLabels[day] }}
+                  </button>
+                }
+              </div>
+              @if (showError(form.controls.days)) {
+                <small class="schedule-form__error">Select at least one day.</small>
+              }
+            </div>
+
+            <label class="schedule-form__checkbox">
+              <input
+                type="checkbox"
+                [checked]="allDaysSelected()"
+                (change)="toggleAllDays($any($event.target).checked)"
+              />
+              Apply to all days
+            </label>
+          </div>
+        </section>
+
+        <section class="schedule-form__card" aria-labelledby="schedule-periods-heading">
+          <div class="schedule-form__card-header">
+            <h2 id="schedule-periods-heading">Periods</h2>
+            <button
+              type="button"
+              class="schedule-form__button schedule-form__button--secondary schedule-form__button--sm"
+              [disabled]="!selectedDays().length || activePeriods.length >= maxPeriods"
+              (click)="addPeriod()"
+            >
+              + Add period
+            </button>
+          </div>
+
+          @if (!selectedDays().length) {
+            <p class="schedule-form__empty" role="status">Select at least one day to add periods.</p>
+          } @else {
+            @if (mode() === 'PER_DAY') {
+              <div class="schedule-form__day-tabs">
+                <div role="tablist" aria-label="Day to edit">
+                  @for (day of selectedDays(); track day) {
+                    <button
+                      type="button"
+                      role="tab"
+                      [class.is-active]="activeDay() === day"
+                      [class.has-error]="dayHasError(day)"
+                      [attr.aria-selected]="activeDay() === day"
+                      (click)="selectDay(day)"
+                    >
+                      {{ dayLabels[day] }}
+                    </button>
+                  }
+                </div>
+
+                @if (copySourceDays.length) {
+                  <label class="schedule-form__copy">
+                    Copy from
+                    <select #copySource (change)="copyFromDay(copySource.value); copySource.value = ''">
+                      <option value="">Select day</option>
+                      @for (day of copySourceDays; track day) {
+                        <option [value]="day">{{ dayLabels[day] }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+              </div>
+            }
+
+            <div class="schedule-form__table-wrap">
+              <table class="schedule-form__periods">
+                <thead>
+                  <tr>
+                    <th scope="col">Start</th>
+                    <th scope="col">End</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Teacher</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (period of activePeriods.controls; track period; let i = $index) {
+                    <tr [formGroup]="period">
+                      <td>
+                        <input
+                          type="time"
+                          formControlName="startTime"
+                          [attr.aria-label]="'Period ' + (i + 1) + ' start time'"
+                          [attr.aria-invalid]="showError(period.controls.startTime)"
+                        />
+                        @if (showError(period.controls.startTime)) {
+                          <small class="schedule-form__error">Enter a start time.</small>
+                        }
+                      </td>
+                      <td>
+                        <input
+                          type="time"
+                          formControlName="endTime"
+                          [attr.aria-label]="'Period ' + (i + 1) + ' end time'"
+                          [attr.aria-invalid]="showError(period.controls.endTime) || (period.hasError('endBeforeStart') && period.controls.endTime.touched)"
+                        />
+                        @if (showError(period.controls.endTime)) {
+                          <small class="schedule-form__error">Enter an end time.</small>
+                        } @else if (period.hasError('endBeforeStart') && (period.controls.endTime.touched || period.controls.endTime.dirty)) {
+                          <small class="schedule-form__error">End must be after start.</small>
+                        }
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          formControlName="subject"
+                          list="schedule-subject-options"
+                          placeholder="e.g. Mathematics"
+                          [attr.maxlength]="subjectMaxLength"
+                          [attr.aria-label]="'Period ' + (i + 1) + ' subject'"
+                          [attr.aria-invalid]="showError(period.controls.subject)"
+                        />
+                        @if (showError(period.controls.subject)) {
+                          <small class="schedule-form__error">Subject must be 2–50 characters.</small>
+                        }
+                      </td>
+                      <td>
+                        <select
+                          formControlName="teacherId"
+                          [attr.aria-label]="'Period ' + (i + 1) + ' teacher'"
+                          [attr.aria-invalid]="showError(period.controls.teacherId)"
+                        >
+                          <option [ngValue]="null" disabled>Select teacher</option>
+                          @for (teacher of teacherOptions(); track teacher.id) {
+                            <option [ngValue]="teacher.id">{{ teacher.name }}</option>
+                          }
+                        </select>
+                        @if (showError(period.controls.teacherId)) {
+                          <small class="schedule-form__error">Select a teacher.</small>
+                        }
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="schedule-form__remove"
+                          [attr.aria-label]="'Remove period ' + (i + 1)"
+                          (click)="removePeriod(i)"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <datalist id="schedule-subject-options">
+              @for (subject of subjectSuggestions(); track subject) {
+                <option [value]="subject"></option>
+              }
+            </datalist>
+
+            @if (showError(activePeriods)) {
+              @if (activePeriods.hasError('noPeriods')) {
+                <p class="schedule-form__error" role="alert">Add at least one period.</p>
+              } @else if (activePeriods.getError('overlap'); as overlap) {
+                <p class="schedule-form__error" role="alert">
+                  Periods {{ overlap.first }} and {{ overlap.second }} overlap. Change their times.
+                </p>
+              } @else if (activePeriods.hasError('tooManyPeriods')) {
+                <p class="schedule-form__error" role="alert">A day can have at most {{ maxPeriods }} periods.</p>
+              }
+            }
+          }
+
+          @if (formAlert(); as alert) {
+            <p class="schedule-form__alert" role="alert">
+              <strong>{{ alert.title }}:</strong> {{ alert.message }}
+            </p>
+          }
+        </section>
+
+        <section class="schedule-form__card" aria-labelledby="schedule-preview-heading">
+          <div class="schedule-form__card-header">
+            <h2 id="schedule-preview-heading">
+              Weekly preview@if (classTitle()) { · {{ classTitle() }} }
+            </h2>
+          </div>
+
+          <app-schedule-timetable
+            [days]="previewDays()"
+            emptyMessage="Add periods with a start and end time to see the weekly preview."
+          />
+
+          <div class="schedule-form__actions">
+            <button type="button" class="schedule-form__button schedule-form__button--secondary" (click)="cancel()">
+              Cancel
+            </button>
+            <button type="submit" class="schedule-form__button schedule-form__button--primary">
+              {{ isSaving() ? 'Saving…' : 'Save Schedule' }}
+            </button>
+          </div>
+        </section>
+      </fieldset>
+    </form>
+  }
+</main>

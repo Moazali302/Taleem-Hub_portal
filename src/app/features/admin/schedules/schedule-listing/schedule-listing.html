@@ -1,0 +1,149 @@
+<main class="schedule-listing">
+  <header class="schedule-listing__header">
+    <div>
+      <h1 class="schedule-listing__title">Schedules</h1>
+      <p class="schedule-listing__subtitle">Class, subject and teacher wise schedule records.</p>
+    </div>
+
+    <div class="schedule-listing__header-actions">
+      <button
+        type="button"
+        class="schedule-listing__export"
+        [disabled]="isExporting() || total() === 0"
+        (click)="exportSchedules()"
+      >
+        {{ isExporting() ? 'Exporting…' : 'Export CSV' }}
+      </button>
+      <app-button icon="/svg/plus.svg" (click)="createSchedule()">Create Schedule</app-button>
+    </div>
+  </header>
+
+  <section class="schedule-listing__stats" aria-label="Schedule summary">
+    @for (card of statCards(); track card.label) {
+      <app-stat-card [data]="card" />
+    }
+  </section>
+
+  <section class="schedule-listing__grid-card" aria-label="Schedule list">
+    <div class="schedule-listing__toolbar">
+      <div class="schedule-listing__search">
+        <img src="/svg/search.svg" alt="" aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Search class, subject or teacher..."
+          aria-label="Search schedules by class, subject or teacher"
+          [attr.maxlength]="searchMaxLength"
+          (input)="onSearchChange($any($event.target).value)"
+        />
+      </div>
+
+      <select
+        class="schedule-listing__filter"
+        aria-label="Filter by class"
+        [ngModel]="classFilter()"
+        (ngModelChange)="onClassFilterChange($event)"
+      >
+        <option value="">All classes</option>
+        @for (option of classOptions(); track option.id) {
+          <option [value]="option.id">{{ classLabel(option.name, option.section) }}</option>
+        }
+      </select>
+
+      <select
+        class="schedule-listing__filter"
+        aria-label="Filter by teacher"
+        [ngModel]="teacherFilter()"
+        (ngModelChange)="onTeacherFilterChange($event)"
+      >
+        <option [ngValue]="null">All teachers</option>
+        @for (teacher of teacherOptions(); track teacher.id) {
+          <option [ngValue]="teacher.id">{{ teacher.name }}</option>
+        }
+      </select>
+
+      <select
+        class="schedule-listing__filter"
+        aria-label="Filter by day"
+        [ngModel]="dayFilter()"
+        (ngModelChange)="onDayFilterChange($event)"
+      >
+        <option value="">All days</option>
+        @for (day of dayOptions; track day) {
+          <option [value]="day">{{ dayLabels[day] }}</option>
+        }
+      </select>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="schedule-listing__state schedule-listing__state--error" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="schedule-listing__retry" (click)="loadSchedules()">Try again</button>
+      </div>
+    } @else if (!isLoading() && schedules().length === 0) {
+      <div class="schedule-listing__state" role="status">
+        @if (hasActiveFilters()) {
+          <p>No schedules match your search or filters.</p>
+        } @else {
+          <p>No schedules yet. Create the first class schedule to see it here.</p>
+          <button type="button" class="schedule-listing__retry" (click)="createSchedule()">
+            + Create Schedule
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="schedule-listing__grid" [class.is-loading]="isLoading()" [attr.aria-busy]="isLoading()">
+        <app-ag-grid-table
+          [rowData]="schedules()"
+          [columnDefs]="columnDefs"
+          [rowHeight]="rowHeight"
+          [pagination]="false"
+          [dashboard]="false"
+          tabId="schedules"
+          (gridReadyEvent)="onGridReady($event)"
+          (sortChangedEvent)="onSortChanged($event)"
+        />
+        @if (isLoading()) {
+          <div class="schedule-listing__loading" role="status">
+            <span class="schedule-listing__spinner" aria-hidden="true"></span>
+            <span>Loading schedules…</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (!errorMessage() && total() > 0) {
+      <footer class="schedule-listing__pagination" aria-label="Schedule list pagination">
+        <label class="schedule-listing__page-size">
+          Rows per page
+          <select [ngModel]="limit()" (ngModelChange)="onLimitChange($event)" [disabled]="isLoading()">
+            @for (size of pageSizeOptions; track size) {
+              <option [ngValue]="size">{{ size }}</option>
+            }
+          </select>
+        </label>
+
+        <span>{{ firstResult() }} – {{ lastResult() }} of {{ total() }}</span>
+
+        <nav class="schedule-listing__page-controls" aria-label="Pages">
+          <button
+            type="button"
+            aria-label="Previous page"
+            [disabled]="page() <= 1 || isLoading()"
+            (click)="goToPage(page() - 1)"
+          >
+            ‹
+          </button>
+          <strong aria-current="page">Page {{ page() }} of {{ totalPages() }}</strong>
+          <button
+            type="button"
+            aria-label="Next page"
+            [disabled]="page() >= totalPages() || isLoading()"
+            (click)="goToPage(page() + 1)"
+          >
+            ›
+          </button>
+        </nav>
+      </footer>
+    }
+  </section>
+</main>

@@ -1,0 +1,42 @@
+@if (rows().length) {
+  <div class="timetable" role="region" aria-label="Weekly timetable" tabindex="0">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Time</th>
+          @for (day of columns(); track day) {
+            <th scope="col">{{ dayLabels[day] }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          @if (row.kind === 'break') {
+            <tr class="timetable__break">
+              <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+              <td [attr.colspan]="columns().length">Break</td>
+            </tr>
+          } @else {
+            <tr>
+              <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+              @for (day of columns(); track day) {
+                <td>
+                  @if (row.cells[day]; as entry) {
+                    <div class="timetable__entry" [attr.data-tone]="tone(entry.subject)">
+                      <strong>{{ entry.subject }}</strong>
+                      @if (entry.teacherName) {
+                        <span>{{ entry.teacherName }}</span>
+                      }
+                    </div>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <p class="timetable__empty" role="status">{{ emptyMessage() }}</p>
+}
