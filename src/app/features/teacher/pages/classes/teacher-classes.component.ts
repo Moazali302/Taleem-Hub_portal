@@ -13,13 +13,13 @@ import { finalize, map, timer } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
 import { AdminSchedulesService } from '@app/core/services/admin-schedules.service';
 import { SCHEDULE_DAYS, SCHEDULE_DAY_LABELS, ScheduleListItem } from '@app/core/models/schedule.model';
+import { toDateKey } from '@app/shared/utlis/date.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import {
   buildTeacherClasses,
   buildWeeklyRows,
   nextPeriodLabel,
   selectActivePeriods,
-  toDateKey,
 } from './teacher-classes.utils';
 
 const CLOCK_TICK_MS = 60_000;

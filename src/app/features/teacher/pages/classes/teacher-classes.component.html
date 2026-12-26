@@ -42,7 +42,7 @@
           </dl>
 
           <div class="class-card__actions">
-            <a class="btn btn--primary" routerLink="/teacher/attendance">Open register</a>
+            <a class="btn btn--primary" routerLink="/teacher/attendance" [queryParams]="{ classId: item.classId }">Open register</a>
             <a class="btn btn--outline" routerLink="/teacher/students">View students</a>
           </div>
         </article>

@@ -1,0 +1,195 @@
+<main class="attendance">
+  <header class="attendance__head">
+    <h1 class="attendance__title">Attendance</h1>
+    <p class="attendance__subtitle">Mark your class register and check your own attendance.</p>
+  </header>
+
+  <nav class="tabs" aria-label="Attendance sections">
+    <button
+      type="button"
+      class="tabs__item"
+      [class.is-active]="activeTab() === 'register'"
+      [attr.aria-current]="activeTab() === 'register' ? 'page' : null"
+      (click)="activeTab.set('register')"
+    >
+      Class Register
+    </button>
+    <button
+      type="button"
+      class="tabs__item"
+      [class.is-active]="activeTab() === 'mine'"
+      [attr.aria-current]="activeTab() === 'mine' ? 'page' : null"
+      (click)="activeTab.set('mine')"
+    >
+      My Attendance
+    </button>
+  </nav>
+
+  @if (activeTab() === 'mine') {
+    <p class="card state" role="status">Your own attendance record is not available yet.</p>
+  } @else {
+    <section class="card filters" aria-label="Choose a register">
+      <select
+        aria-label="Class"
+        [ngModel]="classId()"
+        (ngModelChange)="onClassChange($event)"
+        [disabled]="isDirty() || isSaving() || !classOptions().length"
+      >
+        @for (option of classOptions(); track option.id) {
+          <option [value]="option.id">Class {{ option.label }}</option>
+        }
+      </select>
+
+      <select
+        aria-label="Period"
+        [ngModel]="startTime()"
+        (ngModelChange)="onPeriodChange($event)"
+        [disabled]="isDirty() || isSaving() || !periodOptions().length"
+      >
+        @for (option of periodOptions(); track option.startTime) {
+          <option [value]="option.startTime">{{ option.label }}</option>
+        }
+      </select>
+
+      <input
+        type="date"
+        aria-label="Date"
+        [max]="today"
+        [ngModel]="date()"
+        (ngModelChange)="onDateChange($event)"
+        [disabled]="isDirty() || isSaving()"
+      />
+
+      @if (register()) {
+        <div class="filters__counts" aria-live="polite">
+          @for (item of counts(); track item.value) {
+            <span class="count" [attr.data-status]="item.value">{{ item.label }} {{ item.count }}</span>
+          }
+        </div>
+      }
+
+      @if (isDirty()) {
+        <p class="filters__hint">Submit or cancel your changes to switch class, period or date.</p>
+      }
+    </section>
+
+    @if (isLoading()) {
+      <p class="card state" role="status">Loading attendance…</p>
+    } @else if (loadError()) {
+      <div class="card state" role="alert">
+        <p>{{ loadError() }}</p>
+        <button type="button" class="btn btn--outline" (click)="loadRegisters()">Try again</button>
+      </div>
+    } @else {
+      @if (register(); as current) {
+        <section class="card register" aria-labelledby="register-title">
+          <div class="register__head">
+            <div>
+              <h2 id="register-title" class="register__title">
+                Register · {{ title() }} · {{ students().length }}
+                {{ students().length === 1 ? 'student' : 'students' }}
+              </h2>
+              <p class="register__meta">
+                {{ current.subject }} ·
+                @if (current.updatedAt) {
+                  Last submitted {{ current.updatedAt | date: 'd MMM y, h:mm a' }}
+                } @else {
+                  Not submitted yet
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn--outline"
+              [disabled]="isSaving() || !students().length"
+              (click)="markAllPresent()"
+            >
+              Mark all present
+            </button>
+          </div>
+
+          <div class="register__scroll" role="region" aria-labelledby="register-title" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Roll</th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Remark</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (student of students(); track student.studentId) {
+                  <tr>
+                    <td>{{ formatRollNo(student.rollNo) }}</td>
+                    <td>
+                      <div class="student">
+                        <span class="student__avatar" aria-hidden="true">{{ initials(student.name) }}</span>
+                        <span class="student__name">{{ student.name }}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="status" role="group" [attr.aria-label]="'Status of ' + student.name">
+                        @for (option of statuses; track option.value) {
+                          <button
+                            type="button"
+                            [attr.data-status]="option.value"
+                            [class.is-active]="student.status === option.value"
+                            [attr.aria-pressed]="student.status === option.value"
+                            [disabled]="isSaving()"
+                            (click)="setStatus(student.studentId, option.value)"
+                          >
+                            {{ option.label }}
+                          </button>
+                        }
+                      </div>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        class="remark"
+                        placeholder="Remark (optional)"
+                        [attr.aria-label]="'Remark for ' + student.name"
+                        [attr.maxlength]="remarkMaxLength"
+                        [value]="student.remark ?? ''"
+                        [disabled]="isSaving()"
+                        (input)="setRemark(student.studentId, $any($event.target).value)"
+                      />
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="register__empty" colspan="4">No active students in this class.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="register__footer">
+            @if (saveError()) {
+              <p class="register__message register__message--error" role="alert">{{ saveError() }}</p>
+            } @else if (unmarkedCount()) {
+              <p class="register__message">
+                {{ unmarkedCount() }} {{ unmarkedCount() === 1 ? 'student' : 'students' }} not marked yet
+              </p>
+            }
+            <button
+              type="button"
+              class="btn btn--outline btn--lg"
+              [disabled]="!isDirty() || isSaving()"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+            <button type="button" class="btn btn--primary btn--lg" [disabled]="!canSubmit()" (click)="submit()">
+              {{ isSaving() ? 'Submitting…' : 'Submit Register' }}
+            </button>
+          </footer>
+        </section>
+      } @else {
+        <p class="card state" role="status">{{ emptyMessage() }}</p>
+      }
+    }
+  }
+</main>
