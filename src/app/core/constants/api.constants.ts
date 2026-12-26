@@ -53,6 +53,11 @@ export const API = {
     TEACHER: '/attendance/GetTeacherAttendance',
     ALL_TEACHERS: '/attendance/GetAllTeacherAttendance'
   },
+  STUDENT_ATTENDANCE: {
+    REGISTERS: '/student-attendance/GetAttendanceRegisters',
+    REGISTER: '/student-attendance/GetAttendanceRegister',
+    SUBMIT: '/student-attendance/SubmitAttendanceRegister'
+  },
   EXAMS: {
     LIST: '/exams/GetAllExams',
     CREATE: '/exams/CreateExam',

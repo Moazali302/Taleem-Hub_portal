@@ -4,6 +4,20 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ToastService } from '../services/toast.service';
 import { API } from '../constants/api.constants';
+import { getHttpErrorMessage } from '../../shared/utlis/http-error.util';
+
+const DEFAULT_MESSAGE = 'Something went wrong. Please try again.';
+
+/** Shown when the backend sends no readable message of its own. */
+const FALLBACK_MESSAGES: Record<number, string> = {
+  400: 'Some details are not valid. Please check and try again.',
+  401: 'Your session has expired. Please log in again.',
+  403: 'You do not have permission to do this.',
+  404: 'The requested record was not found.',
+  409: 'This conflicts with an existing record. Please reload and try again.',
+  413: 'The file is too large.',
+  429: 'Too many requests. Please wait a moment and try again.',
+};
 
 @Injectable()
 export class ErrorInterceptor implements HttpInterceptor {
@@ -17,24 +31,20 @@ export class ErrorInterceptor implements HttpInterceptor {
           return throwError(() => error);
         }
 
-        let errorMessage = 'An unknown error occurred!';
-        if (error.error instanceof ErrorEvent) {
-          errorMessage = error.error.message;
-        } else {
-          errorMessage = error.error?.message || `Error Code: ${error.status}\nMessage: ${error.message}`;
-        }
-
-        switch (error.status) {
-          case 400: this.toastService.error('Bad Request: ' + errorMessage); break;
-          case 401: this.toastService.error('Unauthorized: ' + errorMessage); break;
-          case 403: this.toastService.error('Forbidden: ' + errorMessage); break;
-          case 404: this.toastService.error('Not Found: ' + errorMessage); break;
-          case 500: this.toastService.error('Server Error: ' + errorMessage); break;
-          default: this.toastService.error(errorMessage);
-        }
-
+        this.toastService.error(toUserMessage(error));
         return throwError(() => error);
       })
     );
   }
+}
+
+function toUserMessage(error: HttpErrorResponse): string {
+  if (error.status === 0) {
+    return 'Unable to reach the server. Please check your internet connection and try again.';
+  }
+  // Server faults carry technical text that means nothing to the user.
+  if (error.status >= 500) {
+    return 'The server ran into a problem. Please try again in a moment.';
+  }
+  return getHttpErrorMessage(error, FALLBACK_MESSAGES[error.status] ?? DEFAULT_MESSAGE);
 }
