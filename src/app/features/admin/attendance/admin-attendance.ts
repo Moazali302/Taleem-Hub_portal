@@ -1,25 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, viewChild } from '@angular/core';
 import { ToastService } from '@app/core/services/toast.service';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
+import { toDateKey } from '@app/shared/utlis/date.util';
+import { ClassAttendanceComponent } from './class-attendance/class-attendance';
 
 type AttendanceTab = 'classes' | 'teachers' | 'leaves';
-type RegisterStatus = 'Submitted' | 'Pending';
 type TeacherStatus = 'On time' | 'Late' | 'On leave' | 'Not marked';
 type LeaveStatus = 'Pending' | 'Approved' | 'Rejected';
-type ClassFilter = 'All' | RegisterStatus;
 type LeaveFilter = 'Pending' | 'Approved' | 'Rejected' | 'All';
-
-interface ClassRegister {
-  id: string;
-  className: string;
-  teacher: string;
-  submittedAt: string | null;
-  present: number | null;
-  absent: number | null;
-  leave: number | null;
-  rate: number | null;
-}
 
 interface TeacherAttendance {
   id: string;
@@ -45,7 +33,7 @@ interface LeaveRequest {
 
 @Component({
   selector: 'app-admin-attendance',
-  imports: [FormsModule],
+  imports: [ClassAttendanceComponent],
   templateUrl: './admin-attendance.html',
   styleUrl: './admin-attendance.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,23 +41,16 @@ interface LeaveRequest {
 export class AdminAttendanceComponent {
   readonly activeTab = signal<AttendanceTab>('classes');
   readonly selectedDate = signal(new Date());
+  readonly dateKey = computed(() => toDateKey(this.selectedDate()));
+  private readonly classAttendance = viewChild(ClassAttendanceComponent);
   readonly searchTerm = signal('');
-  readonly classFilter = signal<ClassFilter>('All');
   readonly teacherFilter = signal<TeacherStatus | 'All'>('All');
   readonly leaveFilter = signal<LeaveFilter>('Pending');
   readonly currentPage = signal(1);
   readonly pageSize = 5;
-  readonly selectedClassId = signal('9-B');
   readonly selectedLeaveId = signal('leave-1');
   readonly rejectionRemark = signal('');
-  readonly isRegisterOpen = signal(false);
-  readonly editingRegisterId = signal<string | null>(null);
-  readonly deleteRegisterId = signal<string | null>(null);
-  readonly editPresent = signal(0);
-  readonly editAbsent = signal(0);
-  readonly editLeave = signal(0);
 
-  readonly classRegisters = signal<ClassRegister[]>(createClassRegisters());
   readonly teachers = signal<TeacherAttendance[]>(createTeacherAttendance());
   readonly leaveRequests = signal<LeaveRequest[]>([
     {
@@ -118,17 +99,6 @@ export class AdminAttendanceComponent {
     },
   ]);
 
-  readonly filteredClasses = computed(() => {
-    const search = this.searchTerm().trim().toLowerCase();
-    return this.classRegisters().filter((register) => {
-      const matchesSearch = !search ||
-        `${register.className} ${register.teacher}`.toLowerCase().includes(search);
-      const matchesStatus = this.classFilter() === 'All' ||
-        (register.submittedAt ? 'Submitted' : 'Pending') === this.classFilter();
-      return matchesSearch && matchesStatus;
-    });
-  });
-
   readonly filteredTeachers = computed(() => {
     const search = this.searchTerm().trim().toLowerCase();
     return this.teachers().filter((teacher) => {
@@ -151,12 +121,6 @@ export class AdminAttendanceComponent {
     });
   });
 
-  readonly visibleClasses = computed(() =>
-    this.filteredClasses().slice(
-      (this.currentPage() - 1) * this.activePageSize(),
-      this.currentPage() * this.activePageSize(),
-    ),
-  );
   readonly visibleTeachers = computed(() =>
     this.filteredTeachers().slice((this.currentPage() - 1) * this.pageSize, this.currentPage() * this.pageSize),
   );
@@ -166,43 +130,18 @@ export class AdminAttendanceComponent {
       this.currentPage() * this.activePageSize(),
     ),
   );
-  readonly selectedClass = computed(() =>
-    this.classRegisters().find((register) => register.id === this.selectedClassId()) ??
-    this.classRegisters()[0],
-  );
   readonly selectedLeave = computed(() =>
     this.leaveRequests().find((request) => request.id === this.selectedLeaveId()) ??
     this.leaveRequests().find((request) => request.status === 'Pending') ??
     this.leaveRequests()[0],
   );
-  readonly registerStudents = computed(() => {
-    const register = this.selectedClass();
-    if (!register || register.present === null || register.absent === null || register.leave === null) {
-      return [];
-    }
-
-    return Array.from(
-      { length: register.present + register.absent + register.leave },
-      (_, index) => {
-        const rollNumber = index + 1;
-        const status = rollNumber <= register.present!
-          ? 'Present'
-          : rollNumber <= register.present! + register.absent!
-            ? 'Absent'
-            : 'Leave';
-        return { rollNumber: String(rollNumber).padStart(2, '0'), name: `Student ${rollNumber}`, status };
-      },
-    );
-  });
   readonly pendingLeaveCount = computed(() =>
     this.leaveRequests().filter((request) => request.status === 'Pending').length,
   );
   readonly pageCount = computed(() => {
-    const total = this.activeTab() === 'classes'
-      ? this.filteredClasses().length
-      : this.activeTab() === 'teachers'
-        ? this.filteredTeachers().length
-        : this.filteredLeaves().length;
+    const total = this.activeTab() === 'teachers'
+      ? this.filteredTeachers().length
+      : this.filteredLeaves().length;
     return Math.max(1, Math.ceil(total / this.activePageSize()));
   });
   readonly pages = computed(() => Array.from({ length: this.pageCount() }, (_, index) => index + 1));
@@ -215,11 +154,9 @@ export class AdminAttendanceComponent {
     }).format(this.selectedDate()),
   );
   readonly rangeLabel = computed(() => {
-    const total = this.activeTab() === 'classes'
-      ? this.filteredClasses().length
-      : this.activeTab() === 'teachers'
-        ? this.filteredTeachers().length
-        : this.filteredLeaves().length;
+    const total = this.activeTab() === 'teachers'
+      ? this.filteredTeachers().length
+      : this.filteredLeaves().length;
     const pageSize = this.activePageSize();
     const first = total === 0 ? 0 : (this.currentPage() - 1) * pageSize + 1;
     const last = Math.min(this.currentPage() * pageSize, total);
@@ -232,7 +169,6 @@ export class AdminAttendanceComponent {
     this.activeTab.set(tab);
     this.searchTerm.set('');
     this.currentPage.set(1);
-    this.classFilter.set('All');
     this.teacherFilter.set('All');
     this.leaveFilter.set('Pending');
   }
@@ -252,15 +188,6 @@ export class AdminAttendanceComponent {
   goToPage(page: number): void {
     if (page < 1 || page > this.pageCount() || page === this.currentPage()) return;
     this.currentPage.set(page);
-  }
-
-  remindTeacher(name: string): void {
-    this.toaster.show(`A reminder was sent to ${name}.`, 'info');
-  }
-
-  setClassFilter(filter: ClassFilter): void {
-    this.classFilter.set(filter);
-    this.currentPage.set(1);
   }
 
   setTeacherFilter(filter: TeacherStatus | 'All'): void {
@@ -284,75 +211,6 @@ export class AdminAttendanceComponent {
     this.selectedLeaveId.set(id);
   }
 
-  openEditRegister(register: ClassRegister): void {
-    if (register.present === null || register.absent === null || register.leave === null) {
-      this.toaster.error('This class register is still pending and cannot be edited.');
-      return;
-    }
-    this.editingRegisterId.set(register.id);
-    this.editPresent.set(register.present);
-    this.editAbsent.set(register.absent);
-    this.editLeave.set(register.leave);
-  }
-
-  saveRegisterEdit(): void {
-    const id = this.editingRegisterId();
-    if (!id) return;
-
-    const present = this.editPresent();
-    const absent = this.editAbsent();
-    const leave = this.editLeave();
-    if (present < 0 || absent < 0 || leave < 0) {
-      this.toaster.error('Attendance counts cannot be negative.');
-      return;
-    }
-
-    const total = present + absent + leave;
-    if (total === 0) {
-      this.toaster.error('Enter at least one attendance record.');
-      return;
-    }
-
-    this.classRegisters.update((registers) =>
-      registers.map((register) => {
-        if (register.id !== id) return register;
-        const rate = Math.round((present / total) * 100);
-        return { ...register, present, absent, leave, rate };
-      }),
-    );
-    this.editingRegisterId.set(null);
-    this.toaster.success('Class attendance updated successfully.');
-  }
-
-  cancelRegisterEdit(): void {
-    this.editingRegisterId.set(null);
-  }
-
-  requestRegisterDelete(id: string): void {
-    this.deleteRegisterId.set(id);
-  }
-
-  cancelRegisterDelete(): void {
-    this.deleteRegisterId.set(null);
-  }
-
-  confirmRegisterDelete(): void {
-    const id = this.deleteRegisterId();
-    if (!id) return;
-    const register = this.classRegisters().find((item) => item.id === id);
-    if (!register) {
-      this.toaster.error('The selected class register could not be found.');
-      return;
-    }
-
-    this.classRegisters.update((registers) => registers.filter((item) => item.id !== id));
-    if (this.selectedClassId() === id) {
-      this.selectedClassId.set(this.classRegisters()[0]?.id ?? '');
-    }
-    this.deleteRegisterId.set(null);
-    this.toaster.success(`${register.className} attendance register deleted.`);
-  }
-
   decideLeave(id: string, decision: 'Approved' | 'Rejected'): void {
     if (decision === 'Rejected' && !this.rejectionRemark().trim()) {
       this.toaster.error('Add a reason before rejecting this leave request.');
@@ -372,15 +230,7 @@ export class AdminAttendanceComponent {
   exportReport(): void {
     try {
       if (this.activeTab() === 'classes') {
-        downloadCsv('class-attendance.csv', [
-          { header: 'Class', value: (row: ClassRegister) => row.className },
-          { header: 'Teacher', value: (row: ClassRegister) => row.teacher },
-          { header: 'Submitted', value: (row: ClassRegister) => row.submittedAt ?? 'Pending' },
-          { header: 'Present', value: (row: ClassRegister) => row.present ?? '—' },
-          { header: 'Absent', value: (row: ClassRegister) => row.absent ?? '—' },
-          { header: 'Leave', value: (row: ClassRegister) => row.leave ?? '—' },
-          { header: 'Attendance rate', value: (row: ClassRegister) => row.rate === null ? 'Pending' : `${row.rate}%` },
-        ], this.classRegisters());
+        this.classAttendance()?.exportReport();
       } else if (this.activeTab() === 'teachers') {
         downloadCsv('teacher-attendance.csv', [
           { header: 'Teacher', value: (row: TeacherAttendance) => row.name },
@@ -409,32 +259,6 @@ export class AdminAttendanceComponent {
   private activePageSize(): number {
     return this.activeTab() === 'teachers' ? this.pageSize : 4;
   }
-}
-
-function createClassRegisters(): ClassRegister[] {
-  const registers: ClassRegister[] = [
-    { id: '8-A', className: '8-A', teacher: 'Ayesha Khan', submittedAt: '08:05 AM', present: 30, absent: 2, leave: 0, rate: 94 },
-    { id: '9-B', className: '9-B', teacher: 'Usman Ali', submittedAt: '08:40 AM', present: 27, absent: 8, leave: 1, rate: 77 },
-    { id: '10-A', className: '10-A', teacher: 'Sara Ahmed', submittedAt: '08:12 AM', present: 28, absent: 1, leave: 1, rate: 93 },
-    { id: '7-B', className: '7-B', teacher: 'Bilal Hussain', submittedAt: null, present: null, absent: null, leave: null, rate: null },
-  ];
-
-  const additionalClasses = ['6-A', '6-B', '7-A', '8-B', '9-A', '10-B', '5-A', '5-B'];
-  for (let index = 0; index < additionalClasses.length; index += 1) {
-    const className = additionalClasses[index];
-    const submitted = index < 6;
-    registers.push({
-      id: `class-${className}`,
-      className,
-      teacher: `Teacher ${String(index + 5).padStart(2, '0')}`,
-      submittedAt: submitted ? `08:${String(15 + index).padStart(2, '0')} AM` : null,
-      present: submitted ? 31 - (index % 4) : null,
-      absent: submitted ? 2 + (index % 3) : null,
-      leave: submitted ? index % 2 : null,
-      rate: submitted ? 89 + (index % 9) : null,
-    });
-  }
-  return registers;
 }
 
 function createTeacherAttendance(): TeacherAttendance[] {
